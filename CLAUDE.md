@@ -1,0 +1,43 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+No build, package manager, linter, or test suite. Nothing to install or compile.
+
+- Run: open `index.html` directly, or serve the folder statically (e.g. `python3 -m http.server 8000`, then visit `http://localhost:8000`). Use a server if the browser blocks local script loading.
+- Verify changes: reload the page in a browser and play. There are no automated tests; a "single test" does not exist.
+
+## Architecture
+
+Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/`let`:
+
+- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, and the `#overlay` used for PAUSA and GAME OVER.
+- `game.js` holds all logic. Every element is looked up by id at load time, so the DOM ids in `index.html` are a hard contract: renaming one breaks the game silently.
+- `style.css` is a dark theme only. Overlay visibility is toggled via the `hidden` class.
+
+### Game state and grid
+
+- Board is `ROWS × COLS` (20 × 10) matrix of `0` (empty) or a color index `1–7`. Color index also selects the piece type, `COLORS[i]` and `PIECES[i]` share the same index.
+- Pieces are square matrices of the same index values. The active piece is `{ type, shape, x, y }`, held in the global `current`; `next` is the preview piece.
+- `board` and `COLS/ROWS/BLOCK` size the canvas. Changing any of them requires updating the canvas `width`/`height` in `index.html` too.
+
+### Core flow
+
+- `init()` resets all state and starts the loop. Restart button calls it again, so it must cancel the previous `requestAnimationFrame` (it does via `animId`).
+- `loop(ts)` accumulates time into `dropAccum`; when it reaches `dropInterval` the piece moves down or, if blocked, `lockPiece()` runs. Then `draw()` redraws everything and schedules the next frame. Drawing is full-redraw each frame; no dirty tracking.
+- `lockPiece()` = `merge()` (write piece into board) → `clearLines()` (scoring, level, speed) → `spawn()` (promote `next`, check collision → `endGame()`).
+- Movement and rotation go through `collide(shape, x, y)`, the single source of truth for legality. `tryRotate()` tries kicks `[0, -1, 1, -2, 2]`.
+- Keyboard handling is one `keydown` listener. `KeyP` toggles pause and is handled before the `paused || gameOver` guard, so it works in pause but not after game over. Each keypress ends with `updateHUD()`.
+- Pause: `togglePause()` cancels the animation frame on pause and calls `loop()` directly on resume.
+
+### Scoring and speed
+
+- Line clears: `LINE_SCORES[n] * level`. Hard drop adds 2 per cell, soft drop adds 1 per row. These are computed in `hardDrop()`/`softDrop()`/`clearLines()`, not in `loop`.
+- Level = `floor(lines / 10) + 1`. `dropInterval = max(100, 1000 − (level − 1) × 90)`, recomputed only in `clearLines()`.
+
+## Conventions
+
+- Code comments and UI strings are Spanish, README is Spanish. Keep new user-visible text in Spanish to match.
+- Code identifiers are English.

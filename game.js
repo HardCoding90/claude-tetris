@@ -42,6 +42,15 @@ const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
+// Sacudida de pantalla al fijar una pieza
+const SHAKE_MS = 200;
+const SHAKE_PX = 4;
+let shakeUntil = 0;
+
+function triggerShake() {
+  shakeUntil = performance.now() + SHAKE_MS;
+}
+
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
@@ -137,6 +146,7 @@ function softDrop() {
 
 function lockPiece() {
   merge();
+  triggerShake();
   clearLines();
   spawn();
 }
@@ -187,6 +197,17 @@ function drawGrid() {
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // offset de sacudida, decae linealmente
+  const now = performance.now();
+  let dx = 0, dy = 0;
+  if (now < shakeUntil) {
+    const k = (shakeUntil - now) / SHAKE_MS;
+    dx = (Math.random() * 2 - 1) * SHAKE_PX * k;
+    dy = (Math.random() * 2 - 1) * SHAKE_PX * k;
+  }
+  ctx.save();
+  ctx.translate(dx, dy);
   drawGrid();
 
   // board
@@ -205,6 +226,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+  ctx.restore();
 }
 
 function drawNext() {
