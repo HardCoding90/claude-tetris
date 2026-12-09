@@ -63,6 +63,16 @@ body {
   letter-spacing: 1px;
 }
 
+/* ---- Superpoder ---- */
+.value.power {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.value.power.ready { color: #81c784; }
+.value.power.active { color: #ffd54f; }
+.value.power.used { color: #555570; }
+
 #next-canvas {
   display: block;
   border: 1px solid #2a2a3a;

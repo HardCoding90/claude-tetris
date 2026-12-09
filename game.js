@@ -51,6 +51,50 @@ function triggerShake() {
   shakeUntil = performance.now() + SHAKE_MS;
 }
 
+// Superpoder: una vez por partida, 10 s para elegir la forma de la pieza actual
+const POWER_MS = 10000;
+const powerStatusEl = document.getElementById('power-status');
+let powerUsed, powerLeft;
+
+function updatePowerHUD() {
+  if (powerLeft > 0) {
+    powerStatusEl.textContent = `ACTIVO ${Math.ceil(powerLeft / 1000)}s · ←→ forma · S ok`;
+    powerStatusEl.className = 'value power active';
+  } else if (powerUsed) {
+    powerStatusEl.textContent = 'USADO';
+    powerStatusEl.className = 'value power used';
+  } else {
+    powerStatusEl.textContent = 'LISTO · S';
+    powerStatusEl.className = 'value power ready';
+  }
+}
+
+function activatePower() {
+  if (powerUsed || powerLeft > 0) return;
+  powerUsed = true;
+  powerLeft = POWER_MS;
+  updatePowerHUD();
+}
+
+function endPower() {
+  powerLeft = 0;
+  updatePowerHUD();
+}
+
+// Cambia la forma de la pieza actual; prueba desplazamientos laterales si no cabe
+function cycleShape(dir) {
+  const newType = ((current.type - 1 + dir + 7) % 7) + 1;
+  const shape = PIECES[newType].map(row => [...row]);
+  for (const kick of [0, -1, 1, -2, 2]) {
+    if (!collide(shape, current.x + kick, current.y)) {
+      current.type = newType;
+      current.shape = shape;
+      current.x += kick;
+      return;
+    }
+  }
+}
+
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
@@ -265,7 +309,12 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  if (powerLeft <= 0) dropAccum += dt; // superpoder activo: caída congelada
+  if (powerLeft > 0) {
+    powerLeft -= Math.min(dt, 100); // dt acotado: no corre con la pestaña oculta
+    if (powerLeft <= 0) endPower();
+    else updatePowerHUD();
+  }
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -287,6 +336,9 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  powerUsed = false;
+  powerLeft = 0;
+  updatePowerHUD();
   lastTime = performance.now();
   next = randomPiece();
   spawn();
@@ -300,11 +352,17 @@ document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
+    case 'KeyS':
+      if (powerLeft > 0) endPower(); // S con superpoder activo: confirma forma y sigue
+      else activatePower();
+      break;
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      if (powerLeft > 0) cycleShape(-1);
+      else if (!collide(current.shape, current.x - 1, current.y)) current.x--;
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      if (powerLeft > 0) cycleShape(1);
+      else if (!collide(current.shape, current.x + 1, current.y)) current.x++;
       break;
     case 'ArrowDown':
       softDrop();
