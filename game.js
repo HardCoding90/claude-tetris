@@ -51,8 +51,24 @@ const nameInput = document.getElementById('name-input');
 const saveScoreBtn = document.getElementById('save-score-btn');
 const overlayScores = document.getElementById('overlay-scores');
 const resetScoresBtn = document.getElementById('reset-scores-btn');
+const pauseMenu = document.getElementById('pause-menu');
+const pauseMain = document.getElementById('pause-main');
+const pauseControls = document.getElementById('pause-controls');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const controlsBackBtn = document.getElementById('controls-back-btn');
+const startLevelSel = document.getElementById('start-level');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+
+// Level chosen in the pause menu; applies to the next game
+let startLevel = 1;
+
+// Ms per row at a given level; floors at 100 ms
+function levelDropInterval(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 // Screen shake when a piece locks
 const SHAKE_MS = 200;
@@ -172,8 +188,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = levelDropInterval(level);
     updateHUD();
   }
   return cleared;
@@ -321,17 +337,31 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+// Pause menu: main panel (Resume / Restart / View controls / Starting level)
+// or the controls panel (key list + Back)
+function showPauseMain() {
+  pauseControls.classList.add('hidden');
+  pauseMain.classList.remove('hidden');
+}
+
+function showPauseControls() {
+  pauseMain.classList.add('hidden');
+  pauseControls.classList.remove('hidden');
+}
+
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    pauseMenu.classList.add('hidden');
+    showPauseMain();
+    // Drop button focus so Space/Enter do not re-trigger a menu button
+    if (document.activeElement) document.activeElement.blur();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSED';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    pauseMenu.classList.remove('hidden');
   }
 }
 
@@ -360,10 +390,10 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = levelDropInterval(level);
   dropAccum = 0;
   powerUsed = false;
   powerLeft = 0;
@@ -379,6 +409,8 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  pauseMenu.classList.add('hidden');
+  showPauseMain();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -387,7 +419,7 @@ document.addEventListener('keydown', e => {
   // Typing in the name field must not trigger game keys
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (!gameRunning) return; // start screen still up
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'KeyS':
@@ -541,6 +573,13 @@ startResetBtn.addEventListener('click', resetRecords);
 restartBtn.addEventListener('click', init);
 playBtn.addEventListener('click', init);
 themeBtn.addEventListener('click', toggleTheme);
+resumeBtn.addEventListener('click', togglePause);
+pauseRestartBtn.addEventListener('click', init);
+controlsBtn.addEventListener('click', showPauseControls);
+controlsBackBtn.addEventListener('click', showPauseMain);
+startLevelSel.addEventListener('change', () => {
+  startLevel = Number(startLevelSel.value);
+});
 
 applyTheme(document.documentElement.dataset.theme);
 renderStartScreen();

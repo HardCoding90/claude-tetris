@@ -82,6 +82,36 @@
         <button id="restart-btn">Restart</button>
       </div>
     </div>
+
+    <div id="pause-menu" class="overlay hidden">
+      <div id="pause-main" class="overlay-box">
+        <p class="pause-title">PAUSED</p>
+        <button id="resume-btn" class="menu-btn" type="button">Resume</button>
+        <button id="pause-restart-btn" class="menu-btn" type="button">Restart</button>
+        <button id="controls-btn" class="menu-btn" type="button">View controls</button>
+        <label class="menu-row">Starting level (next game)
+          <select id="start-level">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+        </label>
+        <p class="menu-hint">Esc or P to resume</p>
+      </div>
+      <div id="pause-controls" class="overlay-box hidden">
+        <p class="pause-title">CONTROLS</p>
+        <ul class="menu-keys">
+          <li><kbd>←</kbd><kbd>→</kbd> move</li>
+          <li><kbd>↑</kbd> / <kbd>X</kbd> rotate</li>
+          <li><kbd>↓</kbd> soft drop</li>
+          <li><kbd>Space</kbd> hard drop</li>
+          <li><kbd>S</kbd> superpower</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
+        </ul>
+        <button id="controls-back-btn" class="menu-btn" type="button">Back</button>
+      </div>
+    </div>
   </div>
 
   <script src="game.js"></script>

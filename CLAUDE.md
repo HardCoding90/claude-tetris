@@ -13,7 +13,7 @@ No build, package manager, linter, or test suite. Nothing to install or compile.
 
 Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/`let`:
 
-- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, and the `#overlay` used for PAUSED and GAME OVER. High-score ids: `#start-screen` (shown at load, Play calls `init()`; contains `#scores-panel`, `#best-combo`, `#max-lines`, `#start-reset-btn`, `#play-btn`), inside `#overlay`: `#name-form` (`#name-input`, `#save-score-btn`), `#overlay-scores`, `#reset-scores-btn`.
+- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, the `#overlay` (GAME OVER) and `#pause-menu` (PAUSED) overlays. High-score ids: `#start-screen` (shown at load, Play calls `init()`; contains `#scores-panel`, `#best-combo`, `#max-lines`, `#start-reset-btn`, `#play-btn`), inside `#overlay`: `#name-form` (`#name-input`, `#save-score-btn`), `#overlay-scores`, `#reset-scores-btn`.
 - `game.js` holds all logic. Every element is looked up by id at load time, so the DOM ids in `index.html` are a hard contract: renaming one breaks the game silently.
 - `style.css` has dark and light themes (`:root[data-theme="light"]` overrides the CSS variables). Overlay visibility is toggled via the `hidden` class.
 
@@ -29,13 +29,13 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 - `loop(ts)` accumulates time into `dropAccum`; when it reaches `dropInterval` the piece moves down or, if blocked, `lockPiece()` runs. Then `draw()` redraws everything and schedules the next frame. Drawing is full-redraw each frame; no dirty tracking.
 - `lockPiece()` = `merge()` (write piece into board) → `clearLines()` (scoring, level, speed) → `spawn()` (promote `next`, check collision → `endGame()`).
 - Movement and rotation go through `collide(shape, x, y)`, the single source of truth for legality. `tryRotate()` tries kicks `[0, -1, 1, -2, 2]`.
-- Keyboard handling is one `keydown` listener. It first ignores events whose target is INPUT/SELECT/TEXTAREA (name field), then ignores everything until `gameRunning`. `KeyP` toggles pause and is handled before the `paused || gameOver` guard, so it works in pause but not after game over. Each keypress ends with `updateHUD()`.
-- Pause: `togglePause()` cancels the animation frame on pause and calls `loop()` directly on resume.
+- Keyboard handling is one `keydown` listener. It first ignores events whose target is INPUT/SELECT/TEXTAREA (name field), then ignores everything until `gameRunning`. `KeyP` and `Escape` toggle pause and are handled before the `paused || gameOver` guard, so they work in pause but not after game over. While `paused`, all other keys are ignored. Each keypress ends with `updateHUD()`.
+- Pause: `togglePause()` cancels the animation frame and shows `#pause-menu`; on resume it hides the menu and calls `loop()` directly. Menu buttons: `#resume-btn`, `#pause-restart-btn` (calls `init()`), `#controls-btn` / `#controls-back-btn` (switch between `#pause-main` and `#pause-controls` panels), `#start-level` (select 1-10, sets `startLevel`). `#overlay` is game-over only.
 
 ### Scoring and speed
 
 - Line clears: `LINE_SCORES[n] * level`. Hard drop adds 2 per cell, soft drop adds 1 per row. These are computed in `hardDrop()`/`softDrop()`/`clearLines()`, not in `loop`.
-- Level = `floor(lines / 10) + 1`. `dropInterval = max(100, 1000 − (level − 1) × 90)`, recomputed only in `clearLines()`.
+- Level = `startLevel + floor(lines / 10)`. `startLevel` (default 1) is chosen in the pause menu and applies to the next game (read in `init()`). `levelDropInterval(level) = max(100, 1000 − (level − 1) × 90)`, used by `init()` and `clearLines()`; recomputed only in those two.
 
 ## Conventions
 
