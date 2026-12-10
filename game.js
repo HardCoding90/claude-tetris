@@ -43,7 +43,7 @@ const themeBtn = document.getElementById('theme-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
-// Sacudida de pantalla al fijar una pieza
+// Screen shake when a piece locks
 const SHAKE_MS = 200;
 const SHAKE_PX = 4;
 let shakeUntil = 0;
@@ -52,20 +52,20 @@ function triggerShake() {
   shakeUntil = performance.now() + SHAKE_MS;
 }
 
-// Superpoder: una vez por partida, 10 s para elegir la forma de la pieza actual
+// Superpower: once per game, 10 s to choose the current piece's shape
 const POWER_MS = 10000;
 const powerStatusEl = document.getElementById('power-status');
 let powerUsed, powerLeft;
 
 function updatePowerHUD() {
   if (powerLeft > 0) {
-    powerStatusEl.textContent = `ACTIVO ${Math.ceil(powerLeft / 1000)}s · ←→ forma · S ok`;
+    powerStatusEl.textContent = `ACTIVE ${Math.ceil(powerLeft / 1000)}s · ←→ shape · S ok`;
     powerStatusEl.className = 'value power active';
   } else if (powerUsed) {
-    powerStatusEl.textContent = 'USADO';
+    powerStatusEl.textContent = 'USED';
     powerStatusEl.className = 'value power used';
   } else {
-    powerStatusEl.textContent = 'LISTO · S';
+    powerStatusEl.textContent = 'READY · S';
     powerStatusEl.className = 'value power ready';
   }
 }
@@ -82,7 +82,7 @@ function endPower() {
   updatePowerHUD();
 }
 
-// Cambia la forma de la pieza actual; prueba desplazamientos laterales si no cabe
+// Changes the current piece's shape; tries sideways offsets if it doesn't fit
 function cycleShape(dir) {
   const newType = ((current.type - 1 + dir + 7) % 7) + 1;
   const shape = PIECES[newType].map(row => [...row]);
@@ -223,11 +223,11 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   context.globalAlpha = 1;
 }
 
-// Tema claro/oscuro: el color de la cuadrícula se toma del CSS (--grid)
+// Light/dark theme: grid color is read from CSS (--grid)
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem('tetris-theme', theme);
-  themeBtn.textContent = theme === 'dark' ? '☀ Claro' : '☾ Oscuro';
+  themeBtn.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
 }
 
 function toggleTheme() {
@@ -254,7 +254,7 @@ function drawGrid() {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // offset de sacudida, decae linealmente
+  // shake offset, decays linearly
   const now = performance.now();
   let dx = 0, dy = 0;
   if (now < shakeUntil) {
@@ -300,7 +300,7 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlayScore.textContent = `Score: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
 }
 
@@ -312,7 +312,7 @@ function togglePause() {
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
+    overlayTitle.textContent = 'PAUSED';
     overlayScore.textContent = '';
     overlay.classList.remove('hidden');
   }
@@ -321,9 +321,9 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  if (powerLeft <= 0) dropAccum += dt; // superpoder activo: caída congelada
+  if (powerLeft <= 0) dropAccum += dt; // superpower active: fall frozen
   if (powerLeft > 0) {
-    powerLeft -= Math.min(dt, 100); // dt acotado: no corre con la pestaña oculta
+    powerLeft -= Math.min(dt, 100); // dt capped: doesn't run while tab is hidden
     if (powerLeft <= 0) endPower();
     else updatePowerHUD();
   }
@@ -365,7 +365,7 @@ document.addEventListener('keydown', e => {
   if (paused || gameOver) return;
   switch (e.code) {
     case 'KeyS':
-      if (powerLeft > 0) endPower(); // S con superpoder activo: confirma forma y sigue
+      if (powerLeft > 0) endPower(); // S with superpower active: confirm shape and continue
       else activatePower();
       break;
     case 'ArrowLeft':

@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
   <script>
-    // Aplica el tema guardado antes de pintar para evitar parpadeo
+    // Apply saved theme before painting to avoid flicker
     document.documentElement.dataset.theme = localStorage.getItem('tetris-theme') || 'dark';
   </script>
 </head>
 <body>
   <div class="wrapper">
-    <button id="theme-btn" class="theme-toggle" type="button">☀ Claro</button>
+    <button id="theme-btn" class="theme-toggle" type="button">☀ Light</button>
     <h1 class="game-name">TETRIS</h1>
-    <h2 class="title">¡Bienvenido, futuro maestro del Tetris! Los bloques no se van a acomodar solos 🧱</h2>
-    <p class="subtitle">Cero gravedad para tus nervios, pero mucha gravedad para tus piezas.</p>
+    <h2 class="title">Welcome, future Tetris master! Blocks won't stack themselves 🧱</h2>
+    <p class="subtitle">Zero gravity for your nerves, plenty for your pieces.</p>
     <div class="game-container">
       <canvas id="board" width="300" height="600"></canvas>
 
@@ -35,7 +35,7 @@
 
         <div class="panel-section">
           <span class="label">SUPER</span>
-          <span class="value power" id="power-status">LISTO · S</span>
+          <span class="value power" id="power-status">READY · S</span>
         </div>
 
         <div class="panel-section">
@@ -46,12 +46,12 @@
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>S</kbd> superpoder</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>←</kbd><kbd>→</kbd> move</li>
+            <li><kbd>↑</kbd> rotate</li>
+            <li><kbd>↓</kbd> soft drop</li>
+            <li><kbd>Space</kbd> hard drop</li>
+            <li><kbd>S</kbd> superpower</li>
+            <li><kbd>P</kbd> pause</li>
           </ul>
         </div>
       </aside>
@@ -61,7 +61,7 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <button id="restart-btn">Restart</button>
       </div>
     </div>
   </div>

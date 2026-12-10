@@ -13,9 +13,9 @@ No build, package manager, linter, or test suite. Nothing to install or compile.
 
 Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/`let`:
 
-- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, and the `#overlay` used for PAUSA and GAME OVER.
+- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, and the `#overlay` used for PAUSED and GAME OVER.
 - `game.js` holds all logic. Every element is looked up by id at load time, so the DOM ids in `index.html` are a hard contract: renaming one breaks the game silently.
-- `style.css` is a dark theme only. Overlay visibility is toggled via the `hidden` class.
+- `style.css` has dark and light themes (`:root[data-theme="light"]` overrides the CSS variables). Overlay visibility is toggled via the `hidden` class.
 
 ### Game state and grid
 
@@ -39,5 +39,5 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 
 ## Conventions
 
-- Code comments and UI strings are Spanish, README is Spanish. Keep new user-visible text in Spanish to match.
+- Code comments, UI strings, and README are English. Keep new user-visible text in English to match.
 - Code identifiers are English.
