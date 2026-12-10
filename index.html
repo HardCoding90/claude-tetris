@@ -50,19 +50,26 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
-        <div class="panel-section controls">
-          <span class="label">CONTROLS</span>
-          <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> move</li>
-            <li><kbd>↑</kbd> rotate</li>
-            <li><kbd>↓</kbd> soft drop</li>
-            <li><kbd>Space</kbd> hard drop</li>
-            <li><kbd>S</kbd> superpower</li>
-            <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
-          </ul>
-        </div>
       </aside>
     </div>
+
+    <footer class="page-footer">
+      <section class="info-card">
+        <h3 class="card-title">CONTROLS</h3>
+        <dl class="keys">
+          <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Move</dd></div>
+          <div><dt><kbd>↑</kbd><kbd>X</kbd></dt><dd>Rotate</dd></div>
+          <div><dt><kbd>↓</kbd></dt><dd>Soft drop</dd></div>
+          <div><dt><kbd>Space</kbd></dt><dd>Hard drop</dd></div>
+          <div><dt><kbd>S</kbd></dt><dd>Superpower</dd></div>
+          <div><dt><kbd>P</kbd><kbd>Esc</kbd></dt><dd>Pause menu</dd></div>
+        </dl>
+      </section>
+      <section class="info-card">
+        <h3 class="card-title">TOP 3</h3>
+        <div id="top3-table"></div>
+      </section>
+    </footer>
 
     <div id="start-overlay" class="overlay">
       <div class="overlay-box">
@@ -104,16 +111,14 @@
           <p class="hint">Applies to the next game.</p>
         </div>
         <div id="pause-controls" class="pause-view hidden">
-          <div class="controls">
-            <ul>
-              <li><kbd>←</kbd><kbd>→</kbd> move</li>
-              <li><kbd>↑</kbd> / <kbd>X</kbd> rotate</li>
-              <li><kbd>↓</kbd> soft drop</li>
-              <li><kbd>Space</kbd> hard drop</li>
-              <li><kbd>S</kbd> superpower</li>
-              <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
-            </ul>
-          </div>
+          <dl class="keys">
+            <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Move</dd></div>
+            <div><dt><kbd>↑</kbd><kbd>X</kbd></dt><dd>Rotate</dd></div>
+            <div><dt><kbd>↓</kbd></dt><dd>Soft drop</dd></div>
+            <div><dt><kbd>Space</kbd></dt><dd>Hard drop</dd></div>
+            <div><dt><kbd>S</kbd></dt><dd>Superpower</dd></div>
+            <div><dt><kbd>P</kbd><kbd>Esc</kbd></dt><dd>Pause menu</dd></div>
+          </dl>
           <button id="back-btn" class="menu-btn secondary" type="button">Back</button>
         </div>
       </div>

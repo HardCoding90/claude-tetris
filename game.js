@@ -131,6 +131,7 @@ const startTable = document.getElementById('start-table');
 const startBtn = document.getElementById('start-btn');
 const startResetBtn = document.getElementById('start-reset-btn');
 const skinSelect = document.getElementById('skin-select');
+const top3Table = document.getElementById('top3-table');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -188,6 +189,16 @@ function renderTable(container, list, highlight, records) {
     `<p class="hs-footer">Best combo: ${records.bestCombo} · Max lines: ${records.maxLines}</p>`;
 }
 
+// Footer table: best 3 scores, always visible
+function renderTopThree() {
+  const top = loadRecords().top.slice(0, 3);
+  const rows = top.length
+    ? top.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.name)}</td><td class="num">${e.score.toLocaleString()}</td></tr>`).join('')
+    : '<tr><td colspan="3" class="top3-empty">No records yet</td></tr>';
+  top3Table.innerHTML =
+    `<table class="top3-table"><thead><tr><th>#</th><th>Name</th><th class="num">Score</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 function renderStartTable() {
   const records = loadRecords();
   renderTable(startTable, records.top, -1, records);
@@ -224,6 +235,7 @@ function saveScore() {
   savedIndex = r.index;
   nameForm.classList.add('hidden');
   renderOverlayTable();
+  renderTopThree();
 }
 
 function resetRecords() {
@@ -231,6 +243,7 @@ function resetRecords() {
   localStorage.removeItem(HS_KEY);
   savedIndex = -1;
   renderStartTable();
+  renderTopThree();
   if (gameOver && !runSaved) refreshPending();
   else renderOverlayTable();
 }
@@ -640,6 +653,7 @@ function boot() {
   onStartScreen = true;
   startOverlay.classList.remove('hidden');
   renderStartTable();
+  renderTopThree();
 }
 
 function startGame() {
