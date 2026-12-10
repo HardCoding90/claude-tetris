@@ -38,10 +38,126 @@ const levelEl = document.getElementById('level');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
+const overlayStats = document.getElementById('overlay-stats');
+const overEx = document.getElementById('over-extra');
+const nameForm = document.getElementById('name-form');
+const playerName = document.getElementById('player-name');
+const overlayTable = document.getElementById('overlay-table');
+const resetScoresBtn = document.getElementById('reset-scores-btn');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
+const startOverlay = document.getElementById('start-overlay');
+const startTable = document.getElementById('start-table');
+const startBtn = document.getElementById('start-btn');
+const startResetBtn = document.getElementById('start-reset-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+
+// Combo = consecutive locks that clear at least one line
+let combo, runBestCombo;
+
+// Start screen is shown before the first game; game keys are ignored until it is dismissed
+let onStartScreen = false;
+
+// Run result awaiting a player name (only when the score makes the top 5)
+let runEntry, pending, runSaved, savedIndex;
+
+// Local high scores (localStorage)
+const HS_KEY = 'tetris-highscores';
+const HS_MAX = 5;
+
+function loadRecords() {
+  try {
+    const r = JSON.parse(localStorage.getItem(HS_KEY));
+    if (r && Array.isArray(r.top)) {
+      return {
+        top: r.top.slice(0, HS_MAX),
+        bestCombo: Number(r.bestCombo) || 0,
+        maxLines: Number(r.maxLines) || 0,
+      };
+    }
+  } catch (_) { /* corrupt data: fall through to empty records */ }
+  return { top: [], bestCombo: 0, maxLines: 0 };
+}
+
+function saveRecords(records) {
+  localStorage.setItem(HS_KEY, JSON.stringify(records));
+}
+
+// Inserts entry into a score-sorted list; ties go after existing entries.
+// index >= HS_MAX means the entry did not make the top list.
+function insertScore(top, entry) {
+  const list = [...top];
+  let index = list.findIndex(e => entry.score > e.score);
+  if (index === -1) index = list.length;
+  list.splice(index, 0, entry);
+  return { list: list.slice(0, HS_MAX), index };
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderTable(container, list, highlight, records) {
+  const rows = list.length
+    ? list.map((e, i) => `<tr class="${i === highlight ? 'hs-new' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.score.toLocaleString()}</td><td>${e.lines}</td><td>${e.combo}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="hs-empty">No records yet</td></tr>';
+  container.innerHTML =
+    `<table class="hs-table"><thead><tr><th>#</th><th>Name</th><th>Score</th><th>Lines</th><th>Combo</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<p class="hs-footer">Best combo: ${records.bestCombo} · Max lines: ${records.maxLines}</p>`;
+}
+
+function renderStartTable() {
+  const records = loadRecords();
+  renderTable(startTable, records.top, -1, records);
+}
+
+function renderOverlayTable() {
+  const records = loadRecords();
+  if (pending) {
+    // Preview the pending run in the table, highlighted, updating as the name is typed
+    const r = insertScore(records.top, { ...runEntry, name: playerName.value.trim() || 'PLAYER' });
+    renderTable(overlayTable, r.list, r.index, records);
+  } else {
+    renderTable(overlayTable, records.top, savedIndex, records);
+  }
+}
+
+// Decides whether the finished run enters the top list and shows/hides the name field
+function refreshPending() {
+  const records = loadRecords();
+  pending = !runSaved && runEntry.score > 0 && insertScore(records.top, runEntry).index < HS_MAX;
+  nameForm.classList.toggle('hidden', !pending);
+  if (pending) playerName.focus();
+  renderOverlayTable();
+}
+
+function saveScore() {
+  if (!pending) return;
+  const records = loadRecords();
+  const r = insertScore(records.top, { ...runEntry, name: playerName.value.trim() || 'PLAYER' });
+  records.top = r.list;
+  saveRecords(records);
+  pending = false;
+  runSaved = true;
+  savedIndex = r.index;
+  nameForm.classList.add('hidden');
+  renderOverlayTable();
+}
+
+function resetRecords() {
+  if (!confirm('Reset all records? This cannot be undone.')) return;
+  localStorage.removeItem(HS_KEY);
+  savedIndex = -1;
+  renderStartTable();
+  if (gameOver && !runSaved) refreshPending();
+  else renderOverlayTable();
+}
+
+// Superpower: once per game, 10 s to choose the current piece's shape
+const POWER_MS = 10000;
+const powerStatusEl = document.getElementById('power-status');
+let powerUsed, powerLeft;
 
 // Screen shake when a piece locks
 const SHAKE_MS = 200;
@@ -51,11 +167,6 @@ let shakeUntil = 0;
 function triggerShake() {
   shakeUntil = performance.now() + SHAKE_MS;
 }
-
-// Superpower: once per game, 10 s to choose the current piece's shape
-const POWER_MS = 10000;
-const powerStatusEl = document.getElementById('power-status');
-let powerUsed, powerLeft;
 
 function updatePowerHUD() {
   if (powerLeft > 0) {
@@ -147,6 +258,7 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+// Returns the number of lines cleared by this call
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -164,6 +276,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -192,7 +305,9 @@ function softDrop() {
 function lockPiece() {
   merge();
   triggerShake();
-  clearLines();
+  const cleared = clearLines();
+  combo = cleared ? combo + 1 : 0;
+  runBestCombo = Math.max(runBestCombo, combo);
   spawn();
 }
 
@@ -299,9 +414,22 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+
+  const records = loadRecords();
+  records.bestCombo = Math.max(records.bestCombo, runBestCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  saveRecords(records);
+
+  runEntry = { score, lines, combo: runBestCombo };
+  runSaved = false;
+  savedIndex = -1;
+
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Score: ${score.toLocaleString()}`;
+  overlayStats.textContent = `Lines: ${lines} · Best combo: ${runBestCombo}`;
+  overEx.classList.remove('hidden');
   overlay.classList.remove('hidden');
+  refreshPending();
 }
 
 function togglePause() {
@@ -314,6 +442,7 @@ function togglePause() {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSED';
     overlayScore.textContent = '';
+    overEx.classList.add('hidden');
     overlay.classList.remove('hidden');
   }
 }
@@ -350,17 +479,50 @@ function init() {
   dropAccum = 0;
   powerUsed = false;
   powerLeft = 0;
+  combo = 0;
+  runBestCombo = 0;
+  pending = false;
+  runSaved = false;
+  savedIndex = -1;
+  onStartScreen = false;
   updatePowerHUD();
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  overEx.classList.add('hidden');
+  nameForm.classList.add('hidden');
+  playerName.value = '';
+  startOverlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
+// First load: show the start screen with the high scores; the game waits for Start
+function boot() {
+  init();
+  cancelAnimationFrame(animId);
+  paused = true;
+  onStartScreen = true;
+  startOverlay.classList.remove('hidden');
+  renderStartTable();
+}
+
+function startGame() {
+  if (!onStartScreen) return;
+  onStartScreen = false;
+  startOverlay.classList.add('hidden');
+  paused = false;
+  lastTime = performance.now();
+  loop(lastTime);
+}
+
 document.addEventListener('keydown', e => {
+  if (onStartScreen) {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startGame(); }
+    return;
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -391,8 +553,16 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  if (pending) saveScore(); // don't lose a qualifying run on restart
+  init();
+});
+nameForm.addEventListener('submit', e => { e.preventDefault(); saveScore(); });
+playerName.addEventListener('input', renderOverlayTable);
+resetScoresBtn.addEventListener('click', resetRecords);
+startResetBtn.addEventListener('click', resetRecords);
+startBtn.addEventListener('click', startGame);
 themeBtn.addEventListener('click', toggleTheme);
 
 applyTheme(document.documentElement.dataset.theme);
-init();
+boot();

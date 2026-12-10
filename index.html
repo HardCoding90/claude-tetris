@@ -57,10 +57,28 @@
       </aside>
     </div>
 
+    <div id="start-overlay" class="overlay">
+      <div class="overlay-box">
+        <p class="overlay-heading">PRESS ENTER TO START</p>
+        <div id="start-table"></div>
+        <button id="start-btn" class="menu-btn" type="button">Start</button>
+        <button id="start-reset-btn" class="menu-btn secondary" type="button">Reset records</button>
+      </div>
+    </div>
+
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="over-extra" class="over-extra hidden">
+          <p id="overlay-stats"></p>
+          <form id="name-form" class="name-form hidden" autocomplete="off">
+            <input id="player-name" type="text" maxlength="12" placeholder="Your name" />
+            <button type="submit" class="menu-btn">Save score</button>
+          </form>
+          <div id="overlay-table"></div>
+          <button id="reset-scores-btn" class="menu-btn secondary" type="button">Reset records</button>
+        </div>
         <button id="restart-btn">Restart</button>
       </div>
     </div>

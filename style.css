@@ -237,3 +237,124 @@ kbd {
 #restart-btn:hover {
   background: var(--accent-hover);
 }
+
+/* ---- Start screen / game over extras ---- */
+.overlay-heading {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--game-name);
+}
+
+.over-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.over-extra.hidden,
+.name-form.hidden {
+  display: none;
+}
+
+#overlay-stats {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  color: var(--ctrl);
+}
+
+.name-form {
+  display: flex;
+  gap: 8px;
+}
+
+#player-name {
+  width: 160px;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 6px 10px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#player-name:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.menu-btn {
+  min-width: 200px;
+  background: var(--accent);
+  color: var(--btn-text);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.menu-btn:hover {
+  background: var(--accent-hover);
+}
+
+.menu-btn.secondary {
+  background: var(--board-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.menu-btn.secondary:hover {
+  border-color: var(--accent);
+}
+
+.hs-table {
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.hs-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hs-table td {
+  padding: 4px 10px;
+  text-align: center;
+}
+
+.hs-table td:nth-child(2) {
+  text-align: left;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-table tr.hs-new td {
+  color: var(--power-active);
+  font-weight: 700;
+  background: var(--kbd-bg);
+}
+
+.hs-empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.hs-footer {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}

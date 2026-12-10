@@ -34,6 +34,7 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 
 ### Scoring and speed
 
+- Combo = consecutive locks that clear ≥1 line (`combo`, `runBestCombo`). Records in `localStorage` key `tetris-highscores`: `{ top[≤5], bestCombo, maxLines }`, read/written via `loadRecords()`/`saveRecords()`. `insertScore()` ranks entries. `boot()` shows `#start-overlay` until Enter/Start (`onStartScreen` ignores game keys). Game over uses `#over-extra` (name form when the score makes top 5, then Save, which also runs on Restart).
 - Line clears: `LINE_SCORES[n] * level`. Hard drop adds 2 per cell, soft drop adds 1 per row. These are computed in `hardDrop()`/`softDrop()`/`clearLines()`, not in `loop`.
 - Level = `floor(lines / 10) + 1`. `dropInterval = max(100, 1000 − (level − 1) × 90)`, recomputed only in `clearLines()`.
 
