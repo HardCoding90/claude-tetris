@@ -76,6 +76,37 @@ body {
   margin-bottom: 4px;
 }
 
+/* ---- Skins: board/body overrides, placed after theme so they win ---- */
+:root[data-skin="neon"] {
+  --bg: #000000;
+  --board-bg: #000000;
+  --border: #00f0ff;
+  --grid: #101028;
+  --accent: #00f0ff;
+  --accent-hover: #66f7ff;
+  --game-name: #ff00ff;
+}
+
+:root[data-skin="pastel"] {
+  --board-bg: #fff8fc;
+  --border: #e0b8d0;
+  --grid: #f3e4ef;
+  --accent: #c58ad6;
+  --accent-hover: #d6a6e6;
+  --btn-text: #1e1e2a;
+  --game-name: #c58ad6;
+}
+
+:root[data-skin="pixel"] {
+  --board-bg: #101020;
+  --border: #3a3a6a;
+  --grid: #1c1c3a;
+  --accent: #ffc107;
+  --accent-hover: #ffd54f;
+  --btn-text: #101020;
+  --game-name: #ffc107;
+}
+
 /* ---- Theme button ---- */
 .theme-toggle {
   position: absolute;
@@ -149,6 +180,17 @@ body {
 .value.power.ready { color: var(--power-ready); }
 .value.power.active { color: var(--power-active); }
 .value.power.used { color: var(--muted); }
+
+.skin-select {
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
 
 #next-canvas {
   display: block;
