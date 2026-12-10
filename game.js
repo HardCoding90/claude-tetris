@@ -28,6 +28,35 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+// Visual skins: each has its own piece colors, grid color and block draw function.
+// Chrome (board/preview background) per skin lives in style.css under :root[data-skin="..."].
+const SKINS = {
+  retro: {
+    label: 'Retro',
+    colors: COLORS,
+    grid: null, // null: grid color comes from the theme (--grid)
+    draw: drawRetroBlock,
+  },
+  neon: {
+    label: 'Neon',
+    colors: [null, '#00fff7', '#fff200', '#ff00ff', '#39ff14', '#ff2e4d', '#3d5afe', '#ff9100'],
+    grid: '#1d1d3d',
+    draw: drawNeonBlock,
+  },
+  pastel: {
+    label: 'Pastel',
+    colors: [null, '#a8e6e6', '#fff1a8', '#d7bdf2', '#b9e8c4', '#f7b8c0', '#b8c8f2', '#ffd3a8'],
+    grid: '#3a3550',
+    draw: drawPastelBlock,
+  },
+  pixel: {
+    label: 'Pixel art',
+    colors: [null, '#00e5ff', '#ffd600', '#aa00ff', '#00c853', '#ff1744', '#2962ff', '#ff6d00'],
+    grid: null,
+    draw: drawPixelBlock,
+  },
+};
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -52,7 +81,8 @@ const nameInput = document.getElementById('player-name');
 const saveBtn = document.getElementById('save-btn');
 const recordsBox = document.getElementById('records');
 const resetRecordsBtn = document.getElementById('reset-records-btn');
-
+const skinSelect = document.getElementById('skin-select');
+let currentSkin = SKINS.retro;
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let startLevel = 1; // chosen in pause menu; applied by init()
 let started = false;
@@ -293,14 +323,86 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
+  currentSkin.draw(context, x, y, currentSkin.colors[colorIndex], size);
+  context.globalAlpha = 1;
+}
+
+// Retro: flat color, thin top highlight
+function drawRetroBlock(context, x, y, color, size) {
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+}
+
+// Neon: glow via shadowBlur, bright core
+function drawNeonBlock(context, x, y, color, size) {
+  const px = x * size + 2, py = y * size + 2, s = size - 4;
+  context.shadowColor = color;
+  context.shadowBlur = 12;
+  context.fillStyle = color;
+  context.fillRect(px, py, s, s);
+  context.shadowBlur = 0;
+  context.fillStyle = 'rgba(255,255,255,0.7)';
+  context.fillRect(px + s * 0.25, py + s * 0.25, s * 0.5, s * 0.5);
+}
+
+// Pastel: soft fill, rounded corners, light inner border
+function roundRectPath(context, x, y, w, h, r) {
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
+}
+
+function drawPastelBlock(context, x, y, color, size) {
+  const px = x * size + 2, py = y * size + 2, s = size - 4;
+  roundRectPath(context, px, py, s, s, 6);
+  context.fillStyle = color;
+  context.fill();
+  context.lineWidth = 2;
+  context.strokeStyle = 'rgba(255,255,255,0.6)';
+  context.stroke();
+}
+
+// Pixel art: 2x2 checker texture tiled over block, pixel bevel
+let pixelTile = null;
+function drawPixelBlock(context, x, y, color, size) {
+  if (!pixelTile) {
+    pixelTile = document.createElement('canvas');
+    pixelTile.width = pixelTile.height = 4;
+    const t = pixelTile.getContext('2d');
+    t.fillStyle = 'rgba(0,0,0,0.25)';
+    t.fillRect(0, 0, 2, 2);
+    t.fillRect(2, 2, 2, 2);
+  }
+  const px = x * size + 1, py = y * size + 1, s = size - 2;
+  context.fillStyle = color;
+  context.fillRect(px, py, s, s);
+  context.fillStyle = context.createPattern(pixelTile, 'repeat');
+  context.fillRect(px, py, s, s);
+  // bevel
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  context.fillRect(px, py, s, 3);
+  context.fillRect(px, py, 3, s);
+  context.fillStyle = 'rgba(0,0,0,0.35)';
+  context.fillRect(px, py + s - 3, s, 3);
+  context.fillRect(px + s - 3, py, 3, s);
+}
+
+// Swap skin live: new colors/draw function, saved to localStorage, redraw now
+function applySkin(name) {
+  if (!SKINS[name]) name = 'retro';
+  currentSkin = SKINS[name];
+  document.documentElement.dataset.skin = name;
+  localStorage.setItem('tetris-skin', name);
+  skinSelect.value = name;
+  if (started) { draw(); drawNext(); } // start screen has no board yet
 }
 
 // Light/dark theme: grid color is read from CSS (--grid)
@@ -315,7 +417,7 @@ function toggleTheme() {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
+  ctx.strokeStyle = currentSkin.grid || getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -526,6 +628,7 @@ resetRecordsBtn.addEventListener('click', resetRecords);
 saveBtn.addEventListener('click', commitEntry);
 nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') commitEntry(); });
 themeBtn.addEventListener('click', toggleTheme);
+skinSelect.addEventListener('change', e => applySkin(e.target.value));
 
 for (let l = 1; l <= 10; l++) startLevelSel.add(new Option(`Level ${l}`, l));
 startLevelSel.addEventListener('change', () => { startLevel = Number(startLevelSel.value); });
@@ -534,3 +637,4 @@ applyTheme(document.documentElement.dataset.theme);
 // Start screen: game stays idle (gameOver blocks keys) until Start
 gameOver = true;
 showOverlay('start');
+applySkin(localStorage.getItem('tetris-skin') || 'retro');
