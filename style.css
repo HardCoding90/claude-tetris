@@ -220,7 +220,7 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
+#restart-btn, #play-btn, #save-score-btn {
   margin-top: 8px;
   background: var(--accent);
   color: var(--btn-text);
@@ -234,6 +234,105 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+#restart-btn:hover, #play-btn:hover, #save-score-btn:hover {
   background: var(--accent-hover);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---- High scores ---- */
+.scores-panel {
+  min-width: 240px;
+}
+
+.scores-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+}
+
+.scores-table th,
+.scores-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.scores-table th {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-align: left;
+}
+
+.scores-table td:first-child,
+.scores-table th:first-child {
+  width: 28px;
+  color: var(--muted);
+}
+
+.scores-table td:last-child,
+.scores-table th:last-child {
+  text-align: right;
+}
+
+.scores-table td.empty {
+  text-align: center;
+  color: var(--muted);
+}
+
+.scores-table tr.new td {
+  color: var(--power-active);
+  font-weight: 700;
+  background: var(--board-bg);
+}
+
+.record-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--ctrl);
+}
+
+.record-stats strong {
+  color: var(--accent);
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.name-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.name-form input {
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  width: 160px;
+}
+
+.name-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.btn-secondary {
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
 }
