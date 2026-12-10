@@ -13,7 +13,7 @@ No build, package manager, linter, or test suite. Nothing to install or compile.
 
 Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/`let`:
 
-- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, and the `#overlay` used for PAUSED and GAME OVER.
+- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, the `#overlay` used for GAME OVER, and the `#pause-menu` overlay.
 - `game.js` holds all logic. Every element is looked up by id at load time, so the DOM ids in `index.html` are a hard contract: renaming one breaks the game silently.
 - `style.css` has dark and light themes (`:root[data-theme="light"]` overrides the CSS variables). Overlay visibility is toggled via the `hidden` class.
 
@@ -29,13 +29,13 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 - `loop(ts)` accumulates time into `dropAccum`; when it reaches `dropInterval` the piece moves down or, if blocked, `lockPiece()` runs. Then `draw()` redraws everything and schedules the next frame. Drawing is full-redraw each frame; no dirty tracking.
 - `lockPiece()` = `merge()` (write piece into board) → `clearLines()` (scoring, level, speed) → `spawn()` (promote `next`, check collision → `endGame()`).
 - Movement and rotation go through `collide(shape, x, y)`, the single source of truth for legality. `tryRotate()` tries kicks `[0, -1, 1, -2, 2]`.
-- Keyboard handling is one `keydown` listener. `KeyP` toggles pause and is handled before the `paused || gameOver` guard, so it works in pause but not after game over. Each keypress ends with `updateHUD()`.
-- Pause: `togglePause()` cancels the animation frame on pause and calls `loop()` directly on resume.
+- Keyboard handling is one `keydown` listener. `KeyP` and `Escape` toggle the pause menu and are handled before the `paused || gameOver` guard, so they work in pause but not after game over. Each keypress ends with `updateHUD()`.
+- Pause: `togglePause()` cancels the animation frame and shows `#pause-menu` (Resume, Restart, View controls, Starting level `#start-level`). The `paused` flag blocks all game keys while the menu is open. Resume calls `loop()` directly. Restart calls `init()`, which hides the menu and starts from `startLevel`.
 
 ### Scoring and speed
 
 - Line clears: `LINE_SCORES[n] * level`. Hard drop adds 2 per cell, soft drop adds 1 per row. These are computed in `hardDrop()`/`softDrop()`/`clearLines()`, not in `loop`.
-- Level = `floor(lines / 10) + 1`. `dropInterval = max(100, 1000 − (level − 1) × 90)`, recomputed only in `clearLines()`.
+- Level = `startLevel + floor(lines / 10)` (`startLevel` defaults to 1, set in the pause menu). `dropInterval = speedForLevel(level) = max(100, 1000 − (level − 1) × 90)`, recomputed in `clearLines()` and `init()`.
 
 ## Conventions
 
