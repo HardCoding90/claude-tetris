@@ -8,10 +8,18 @@
   <script>
     // Apply saved theme before painting to avoid flicker
     document.documentElement.dataset.theme = localStorage.getItem('tetris-theme') || 'dark';
+    // Apply saved skin before painting to avoid flicker
+    document.documentElement.dataset.skin = localStorage.getItem('tetris-skin') || 'retro';
   </script>
 </head>
 <body>
   <div class="wrapper">
+    <select id="skin-select" class="skin-select" aria-label="Visual skin">
+      <option value="retro">Retro</option>
+      <option value="neon">Neon</option>
+      <option value="pastel">Pastel</option>
+      <option value="pixel">Pixel art</option>
+    </select>
     <button id="theme-btn" class="theme-toggle" type="button">☀ Light</button>
     <h1 class="game-name">TETRIS</h1>
     <h2 class="title">Welcome, future Tetris master! Blocks won't stack themselves 🧱</h2>
