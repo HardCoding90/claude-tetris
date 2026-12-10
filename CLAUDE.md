@@ -13,7 +13,7 @@ No build, package manager, linter, or test suite. Nothing to install or compile.
 
 Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/`let`:
 
-- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, and the `#overlay` used for PAUSED and GAME OVER.
+- `index.html` loads `style.css` and `game.js` (script at end of body). Defines two canvases (`#board` 300×600 and `#next-canvas`), score/lines/level spans, controls list, and the `#overlay` used for PAUSED and GAME OVER. High-score ids: `#start-screen` (shown at load, Play calls `init()`; contains `#scores-panel`, `#best-combo`, `#max-lines`, `#start-reset-btn`, `#play-btn`), inside `#overlay`: `#name-form` (`#name-input`, `#save-score-btn`), `#overlay-scores`, `#reset-scores-btn`.
 - `game.js` holds all logic. Every element is looked up by id at load time, so the DOM ids in `index.html` are a hard contract: renaming one breaks the game silently.
 - `style.css` has dark and light themes (`:root[data-theme="light"]` overrides the CSS variables). Overlay visibility is toggled via the `hidden` class.
 
@@ -25,11 +25,11 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 
 ### Core flow
 
-- `init()` resets all state and starts the loop. Restart button calls it again, so it must cancel the previous `requestAnimationFrame` (it does via `animId`).
+- `init()` resets all state and starts the loop. Not called at load: the start screen waits for Play (`gameRunning` gates the keydown handler). Restart button calls it again, so it must cancel the previous `requestAnimationFrame` (it does via `animId`).
 - `loop(ts)` accumulates time into `dropAccum`; when it reaches `dropInterval` the piece moves down or, if blocked, `lockPiece()` runs. Then `draw()` redraws everything and schedules the next frame. Drawing is full-redraw each frame; no dirty tracking.
 - `lockPiece()` = `merge()` (write piece into board) → `clearLines()` (scoring, level, speed) → `spawn()` (promote `next`, check collision → `endGame()`).
 - Movement and rotation go through `collide(shape, x, y)`, the single source of truth for legality. `tryRotate()` tries kicks `[0, -1, 1, -2, 2]`.
-- Keyboard handling is one `keydown` listener. `KeyP` toggles pause and is handled before the `paused || gameOver` guard, so it works in pause but not after game over. Each keypress ends with `updateHUD()`.
+- Keyboard handling is one `keydown` listener. It first ignores events whose target is INPUT/SELECT/TEXTAREA (name field), then ignores everything until `gameRunning`. `KeyP` toggles pause and is handled before the `paused || gameOver` guard, so it works in pause but not after game over. Each keypress ends with `updateHUD()`.
 - Pause: `togglePause()` cancels the animation frame on pause and calls `loop()` directly on resume.
 
 ### Scoring and speed
@@ -41,3 +41,9 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 
 - Code comments, UI strings, and README are English. Keep new user-visible text in English to match.
 - Code identifiers are English.
+
+### High scores
+
+- Section `// ---- High scores ----` at the end of `game.js`. localStorage key `tetris-highscores` = `{ scores: [{name, score}], bestCombo, maxLines }`; `scores` is top 5, descending. Saved only when the score is > 0 and makes top 5.
+- Combo: `lockPiece()` sets `combo` (+1 if `clearLines()` removed rows, else 0) and `gameBestCombo`. `showGameOverRecords()` merges best combo and max lines (`lines`) into storage at game over.
+- Tables are rendered by `renderScores(container, highlightEntry)`; the new entry is highlighted with `tr.new`.
