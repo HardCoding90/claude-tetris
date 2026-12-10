@@ -5,10 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
+  <script>
+    // Aplica el tema guardado antes de pintar para evitar parpadeo
+    document.documentElement.dataset.theme = localStorage.getItem('tetris-theme') || 'dark';
+  </script>
 </head>
 <body>
   <div class="wrapper">
-    <h1 class="title">¡Bienvenido, futuro maestro del Tetris! Los bloques no se van a acomodar solos 🧱</h1>
+    <button id="theme-btn" class="theme-toggle" type="button">☀ Claro</button>
+    <h1 class="game-name">TETRIS</h1>
+    <h2 class="title">¡Bienvenido, futuro maestro del Tetris! Los bloques no se van a acomodar solos 🧱</h2>
     <p class="subtitle">Cero gravedad para tus nervios, pero mucha gravedad para tus piezas.</p>
     <div class="game-container">
       <canvas id="board" width="300" height="600"></canvas>
