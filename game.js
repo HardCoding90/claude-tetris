@@ -40,8 +40,16 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
+const pauseMenu = document.getElementById('pause-menu');
+const controlsView = document.getElementById('controls-view');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const backBtn = document.getElementById('back-btn');
+const startLevelSel = document.getElementById('start-level');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let startLevel = 1; // chosen in pause menu; applied by init()
 
 // Screen shake when a piece locks
 const SHAKE_MS = 200;
@@ -160,7 +168,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
+    level = startLevel + Math.floor(lines / 10);
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
@@ -296,25 +304,33 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// Shows one overlay view: 'pause' | 'controls' | 'gameover', or null to hide
+function showOverlay(view) {
+  overlay.classList.toggle('hidden', view === null);
+  pauseMenu.classList.toggle('hidden', view !== 'pause');
+  controlsView.classList.toggle('hidden', view !== 'controls');
+  restartBtn.classList.toggle('hidden', view !== 'gameover');
+  overlayTitle.textContent = { pause: 'PAUSED', controls: 'CONTROLS', gameover: 'GAME OVER' }[view] ?? '';
+  overlayScore.textContent = view === 'gameover' ? `Score: ${score.toLocaleString()}` : '';
+  if (view === 'pause') resumeBtn.focus();
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Score: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  showOverlay('gameover');
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    showOverlay(null);
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSED';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('pause');
   }
 }
 
@@ -343,10 +359,10 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   dropAccum = 0;
   powerUsed = false;
   powerLeft = 0;
@@ -355,14 +371,27 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  showOverlay(null);
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  // P / Esc open, close and navigate the pause menu; ignore key auto-repeat
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.repeat) return;
+    if (e.code === 'Escape' && paused && !controlsView.classList.contains('hidden')) showOverlay('pause');
+    else togglePause();
+    return;
+  }
+  if (paused || gameOver) {
+    // Menu open: swallow game keys so they can't move pieces or press a focused button
+    if (e.target.tagName !== 'SELECT' && ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+      e.preventDefault();
+      if (e.code === 'Space') document.activeElement?.blur();
+    }
+    return;
+  }
   switch (e.code) {
     case 'KeyS':
       if (powerLeft > 0) endPower(); // S with superpower active: confirm shape and continue
@@ -392,7 +421,14 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+pauseRestartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', togglePause);
+controlsBtn.addEventListener('click', () => showOverlay('controls'));
+backBtn.addEventListener('click', () => showOverlay('pause'));
 themeBtn.addEventListener('click', toggleTheme);
+
+for (let l = 1; l <= 10; l++) startLevelSel.add(new Option(`Level ${l}`, l));
+startLevelSel.addEventListener('change', () => { startLevel = Number(startLevelSel.value); });
 
 applyTheme(document.documentElement.dataset.theme);
 init();

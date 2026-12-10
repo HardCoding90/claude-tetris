@@ -220,8 +220,11 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
-  margin-top: 8px;
+.hidden {
+  display: none !important;
+}
+
+.btn {
   background: var(--accent);
   color: var(--btn-text);
   border: none;
@@ -234,6 +237,63 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+.btn:hover,
+.btn:focus-visible {
   background: var(--accent-hover);
+  outline: none;
+}
+
+/* ---- Pause menu ---- */
+.menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu .btn {
+  width: 200px;
+}
+
+.start-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--ctrl);
+  margin-top: 6px;
+}
+
+.start-level select {
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.key-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.key-list li {
+  font-size: 13px;
+  color: var(--ctrl);
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }

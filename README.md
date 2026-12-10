@@ -41,7 +41,7 @@ A playable version of classic Tetris with all the mechanics you would expect:
 - **Preview** of the next piece.
 - **Classic Tetris scoring** (100 / 300 / 500 / 800 multiplied by level).
 - **Levels** that increase every 10 lines and speed up the fall.
-- **Pause** and **Game Over** with a restart option.
+- **Pause menu** (`P` or `Esc`): resume, restart, view controls, and pick the starting level for the next game. **Game Over** with a restart option.
 - **Superpower**: once per game, press `S` to freeze the fall for 10 s and choose the current piece's shape with `←` / `→`. Press `S` again to confirm.
 - **Light / dark theme**: toggle with the button in the top-right corner. The choice is saved in `localStorage`.
 
@@ -87,7 +87,7 @@ Then open `http://localhost:8000` in your browser.
 | `↓`       | Soft drop (fall faster)           |
 | `Space`   | Hard drop (instant drop)          |
 | `S`       | Superpower (once per game); press again to confirm the shape |
-| `P`       | Pause / resume                    |
+| `P` / `Esc` | Pause menu (resume, restart, controls, starting level) |
 
 ---
 

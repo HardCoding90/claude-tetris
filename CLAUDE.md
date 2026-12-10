@@ -35,7 +35,7 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 ### Scoring and speed
 
 - Line clears: `LINE_SCORES[n] * level`. Hard drop adds 2 per cell, soft drop adds 1 per row. These are computed in `hardDrop()`/`softDrop()`/`clearLines()`, not in `loop`.
-- Level = `floor(lines / 10) + 1`. `dropInterval = max(100, 1000 − (level − 1) × 90)`, recomputed only in `clearLines()`.
+- Level = `startLevel + floor(lines / 10)` (`startLevel` set in pause menu, default 1). `dropInterval = max(100, 1000 − (level − 1) × 90)`, recomputed only in `clearLines()`.
 
 ## Conventions
 

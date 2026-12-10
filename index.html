@@ -51,7 +51,7 @@
             <li><kbd>↓</kbd> soft drop</li>
             <li><kbd>Space</kbd> hard drop</li>
             <li><kbd>S</kbd> superpower</li>
-            <li><kbd>P</kbd> pause</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> menu</li>
           </ul>
         </div>
       </aside>
@@ -61,7 +61,31 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Restart</button>
+
+        <div id="pause-menu" class="menu hidden">
+          <button id="resume-btn" class="btn" type="button">Resume</button>
+          <button id="pause-restart-btn" class="btn" type="button">Restart</button>
+          <button id="controls-btn" class="btn" type="button">View controls</button>
+          <label class="start-level">
+            Starting level
+            <select id="start-level"></select>
+          </label>
+          <p class="hint">Applies to the next game</p>
+        </div>
+
+        <div id="controls-view" class="menu hidden">
+          <ul class="key-list">
+            <li><kbd>←</kbd><kbd>→</kbd> move</li>
+            <li><kbd>↑</kbd> rotate</li>
+            <li><kbd>↓</kbd> soft drop</li>
+            <li><kbd>Space</kbd> hard drop</li>
+            <li><kbd>S</kbd> superpower</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pause menu</li>
+          </ul>
+          <button id="back-btn" class="btn" type="button">Back</button>
+        </div>
+
+        <button id="restart-btn" class="btn" type="button">Restart</button>
       </div>
     </div>
   </div>
