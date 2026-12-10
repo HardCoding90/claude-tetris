@@ -96,6 +96,25 @@ body {
   border-color: var(--accent);
 }
 
+/* ---- Skin selector (sits left of the theme button) ---- */
+.skin-select {
+  position: absolute;
+  top: 0;
+  right: 96px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skin-select:hover {
+  border-color: var(--accent);
+}
+
 .game-container {
   display: flex;
   gap: 20px;
@@ -108,6 +127,11 @@ body {
   background: var(--board-bg);
   border-radius: 4px;
   box-shadow: 0 0 40px var(--shadow);
+}
+
+:root[data-skin="neon"] #board {
+  border-color: #00f0ff;
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
 }
 
 /* ---- Side panel ---- */
