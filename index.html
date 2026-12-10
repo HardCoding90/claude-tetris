@@ -15,12 +15,6 @@
 <body>
   <div class="wrapper">
     <button id="theme-btn" class="theme-toggle" type="button">☀ Light</button>
-    <select id="skin-select" class="skin-select" aria-label="Visual skin">
-      <option value="retro">Retro</option>
-      <option value="neon">Neon</option>
-      <option value="pastel">Pastel</option>
-      <option value="pixel">Pixel art</option>
-    </select>
     <h1 class="game-name">TETRIS</h1>
     <h2 class="title">Welcome, future Tetris master! Blocks won't stack themselves 🧱</h2>
     <p class="subtitle">Zero gravity for your nerves, plenty for your pieces.</p>
@@ -42,6 +36,11 @@
         </div>
 
         <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" class="skin-select"></select>
+        </div>
+
+        <div class="panel-section">
           <span class="label">SUPER</span>
           <span class="value power" id="power-status">READY · S</span>
         </div>
@@ -59,21 +58,18 @@
             <li><kbd>↓</kbd> soft drop</li>
             <li><kbd>Space</kbd> hard drop</li>
             <li><kbd>S</kbd> superpower</li>
-            <li><kbd>P</kbd> pause</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
           </ul>
         </div>
       </aside>
     </div>
 
-    <div id="start-screen" class="overlay">
+    <div id="start-overlay" class="overlay">
       <div class="overlay-box">
-        <div id="scores-panel" class="scores-panel"></div>
-        <p class="record-stats">
-          <span>Best combo <strong id="best-combo">0</strong></span>
-          <span>Max lines <strong id="max-lines">0</strong></span>
-        </p>
-        <button id="start-reset-btn" class="btn-secondary" type="button">Reset records</button>
-        <button id="play-btn" type="button">Play</button>
+        <p class="overlay-heading">PRESS ENTER TO START</p>
+        <div id="start-table"></div>
+        <button id="start-btn" class="menu-btn" type="button">Start</button>
+        <button id="start-reset-btn" class="menu-btn secondary" type="button">Reset records</button>
       </div>
     </div>
 
@@ -81,43 +77,45 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <div id="name-form" class="name-form hidden">
-          <input id="name-input" type="text" maxlength="12" placeholder="Your name" autocomplete="off" />
-          <button id="save-score-btn" type="button">Save</button>
+        <div id="over-extra" class="over-extra hidden">
+          <p id="overlay-stats"></p>
+          <form id="name-form" class="name-form hidden" autocomplete="off">
+            <input id="player-name" type="text" maxlength="12" placeholder="Your name" />
+            <button type="submit" class="menu-btn">Save score</button>
+          </form>
+          <div id="overlay-table"></div>
+          <button id="reset-scores-btn" class="menu-btn secondary" type="button">Reset records</button>
         </div>
-        <div id="overlay-scores" class="scores-panel"></div>
-        <button id="reset-scores-btn" class="btn-secondary" type="button">Reset records</button>
         <button id="restart-btn">Restart</button>
       </div>
     </div>
 
     <div id="pause-menu" class="overlay hidden">
-      <div id="pause-main" class="overlay-box">
-        <p class="pause-title">PAUSED</p>
-        <button id="resume-btn" class="menu-btn" type="button">Resume</button>
-        <button id="pause-restart-btn" class="menu-btn" type="button">Restart</button>
-        <button id="controls-btn" class="menu-btn" type="button">View controls</button>
-        <label class="menu-row">Starting level (next game)
-          <select id="start-level">
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-            <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-            <option value="10">10</option>
-          </select>
-        </label>
-        <p class="menu-hint">Esc or P to resume</p>
-      </div>
-      <div id="pause-controls" class="overlay-box hidden">
-        <p class="pause-title">CONTROLS</p>
-        <ul class="menu-keys">
-          <li><kbd>←</kbd><kbd>→</kbd> move</li>
-          <li><kbd>↑</kbd> / <kbd>X</kbd> rotate</li>
-          <li><kbd>↓</kbd> soft drop</li>
-          <li><kbd>Space</kbd> hard drop</li>
-          <li><kbd>S</kbd> superpower</li>
-          <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
-        </ul>
-        <button id="controls-back-btn" class="menu-btn" type="button">Back</button>
+      <div class="overlay-box">
+        <p class="overlay-heading">PAUSED</p>
+        <div id="pause-main" class="pause-view">
+          <button id="resume-btn" class="menu-btn" type="button">Resume</button>
+          <button id="pause-restart-btn" class="menu-btn" type="button">Restart</button>
+          <button id="controls-btn" class="menu-btn secondary" type="button">View controls</button>
+          <label class="menu-row">
+            Starting level
+            <select id="start-level"></select>
+          </label>
+          <p class="hint">Applies to the next game.</p>
+        </div>
+        <div id="pause-controls" class="pause-view hidden">
+          <div class="controls">
+            <ul>
+              <li><kbd>←</kbd><kbd>→</kbd> move</li>
+              <li><kbd>↑</kbd> / <kbd>X</kbd> rotate</li>
+              <li><kbd>↓</kbd> soft drop</li>
+              <li><kbd>Space</kbd> hard drop</li>
+              <li><kbd>S</kbd> superpower</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
+            </ul>
+          </div>
+          <button id="back-btn" class="menu-btn secondary" type="button">Back</button>
+        </div>
       </div>
     </div>
   </div>

@@ -4,6 +4,97 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
+// Skins: each has a color palette (index matches PIECES) and a cell draw function.
+// drawCell receives the cell's top-left pixel position, size and resolved color.
+const SKINS = {
+  retro: {
+    label: 'Retro',
+    colors: [
+      null,
+      '#4dd0e1', // I - cyan
+      '#ffd54f', // O - yellow
+      '#ba68c8', // T - purple
+      '#81c784', // S - green
+      '#e57373', // Z - red
+      '#7986cb', // J - indigo
+      '#ffb74d', // L - orange
+    ],
+    drawCell(ctx, px, py, size, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
+      // highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(px + 1, py + 1, size - 2, 4);
+    },
+  },
+  neon: {
+    label: 'Neon',
+    colors: [
+      null,
+      '#00f0ff', '#ffe600', '#ff00ff', '#39ff14', '#ff2e4d', '#3d5afe', '#ff9100',
+    ],
+    drawCell(ctx, px, py, size, color) {
+      // outlined block with glow
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 3, py + 3, size - 6, size - 6);
+      ctx.shadowBlur = 0;
+    },
+  },
+  pastel: {
+    label: 'Pastel',
+    colors: [
+      null,
+      '#b5ead7', '#fff1a8', '#d7bde2', '#c1f0c1', '#ffb7b2', '#b8c6f5', '#ffd8a8',
+    ],
+    drawCell(ctx, px, py, size, color) {
+      // rounded block simulated with arcTo; light border for soft edge
+      const x = px + 2, y = py + 2, w = size - 4, h = size - 4, r = 6;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    },
+  },
+  pixel: {
+    label: 'Pixel',
+    colors: [
+      null,
+      '#00bcd4', '#ffc107', '#9c27b0', '#4caf50', '#f44336', '#3f51b5', '#ff9800',
+    ],
+    drawCell(ctx, px, py, size, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
+      // 4x4 pixel texture: light top/left edge, dark bottom/right edge, checker dots
+      const p = (size - 2) / 4, x0 = px + 1, y0 = py + 1;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          let a = null;
+          if (r === 0 || c === 0) a = 'rgba(255,255,255,0.35)';
+          else if (r === 3 || c === 3) a = 'rgba(0,0,0,0.3)';
+          else if ((r + c) % 2 === 0) a = 'rgba(255,255,255,0.12)';
+          if (a) {
+            ctx.fillStyle = a;
+            ctx.fillRect(x0 + c * p, y0 + r * p, p, p);
+          }
+        }
+      }
+    },
+  },
+};
+
+let skin = SKINS.retro;
+
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -17,114 +108,6 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
-// Visual skins. Each skin: colors (indexed like PIECES), boardBg (null = CSS board background),
-// grid (null = CSS --grid), drawBlock(context, x, y, colorIndex, size, alpha).
-// Drawing a block must leave globalAlpha = 1 and shadowBlur = 0.
-function roundRectPath(context, x, y, w, h, r) {
-  context.beginPath();
-  context.moveTo(x + r, y);
-  context.arcTo(x + w, y, x + w, y + h, r);
-  context.arcTo(x + w, y + h, x, y + h, r);
-  context.arcTo(x, y + h, x, y, r);
-  context.arcTo(x, y, x + w, y, r);
-  context.closePath();
-}
-
-const SKINS = {
-  retro: {
-    colors: [
-      null,
-      '#4dd0e1', // I - cyan
-      '#ffd54f', // O - yellow
-      '#ba68c8', // T - purple
-      '#81c784', // S - green
-      '#e57373', // Z - red
-      '#7986cb', // J - indigo
-      '#ffb74d', // L - orange
-    ],
-    boardBg: null,
-    grid: null,
-    drawBlock(context, x, y, colorIndex, size, alpha) {
-      context.globalAlpha = alpha ?? 1;
-      context.fillStyle = this.colors[colorIndex];
-      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-      // highlight
-      context.fillStyle = 'rgba(255,255,255,0.12)';
-      context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-      context.globalAlpha = 1;
-    },
-  },
-
-  neon: {
-    colors: [null, '#00f0ff', '#fff200', '#d400ff', '#39ff14', '#ff2d55', '#2f6bff', '#ff9500'],
-    boardBg: '#000000',
-    grid: '#1b1b33',
-    drawBlock(context, x, y, colorIndex, size, alpha) {
-      const color = this.colors[colorIndex];
-      context.globalAlpha = alpha ?? 1;
-      context.shadowColor = color;
-      context.shadowBlur = size * 0.6;
-      context.fillStyle = color;
-      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-      context.shadowBlur = 0;
-      // bright inner outline
-      context.strokeStyle = 'rgba(255,255,255,0.6)';
-      context.lineWidth = 1;
-      context.strokeRect(x * size + 4, y * size + 4, size - 8, size - 8);
-      context.globalAlpha = 1;
-    },
-  },
-
-  pastel: {
-    colors: [null, '#a8e6ef', '#fff1a8', '#d7b8ec', '#b9e8c0', '#f5b5b5', '#b8c2f0', '#ffd2a1'],
-    boardBg: null,
-    grid: null,
-    drawBlock(context, x, y, colorIndex, size, alpha) {
-      const x0 = x * size + 1, y0 = y * size + 1, s = size - 2;
-      const r = size * 0.22;
-      context.globalAlpha = alpha ?? 1;
-      context.fillStyle = this.colors[colorIndex];
-      roundRectPath(context, x0, y0, s, s, r);
-      context.fill();
-      // soft simulated shading: light top, slight darkening at the bottom
-      const g = context.createLinearGradient(0, y0, 0, y0 + s);
-      g.addColorStop(0, 'rgba(255,255,255,0.55)');
-      g.addColorStop(0.5, 'rgba(255,255,255,0)');
-      g.addColorStop(1, 'rgba(0,0,0,0.08)');
-      context.fillStyle = g;
-      roundRectPath(context, x0, y0, s, s, r);
-      context.fill();
-      context.globalAlpha = 1;
-    },
-  },
-
-  pixel: {
-    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#7986cb', '#ffb74d'],
-    boardBg: null,
-    grid: null,
-    drawBlock(context, x, y, colorIndex, size, alpha) {
-      const px = x * size + 1, py = y * size + 1, s = size - 2;
-      const cell = Math.floor(s / 4);
-      context.globalAlpha = alpha ?? 1;
-      context.fillStyle = this.colors[colorIndex];
-      context.fillRect(px, py, s, s);
-      // 4x4 checker of light pixels
-      context.fillStyle = 'rgba(255,255,255,0.22)';
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 4; j++)
-          if ((i + j) % 2 === 0)
-            context.fillRect(px + i * cell + 1, py + j * cell + 1, cell - 2, cell - 2);
-      // dark bottom/right edge
-      context.fillStyle = 'rgba(0,0,0,0.25)';
-      context.fillRect(px, py + s - 2, s, 2);
-      context.fillRect(px + s - 2, py, 2, s);
-      context.globalAlpha = 1;
-    },
-  },
-};
-
-let activeSkin = SKINS.retro;
-
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -135,38 +118,151 @@ const levelEl = document.getElementById('level');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
+const overlayStats = document.getElementById('overlay-stats');
+const overEx = document.getElementById('over-extra');
+const nameForm = document.getElementById('name-form');
+const playerName = document.getElementById('player-name');
+const overlayTable = document.getElementById('overlay-table');
+const resetScoresBtn = document.getElementById('reset-scores-btn');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
-const startScreen = document.getElementById('start-screen');
-const playBtn = document.getElementById('play-btn');
+const startOverlay = document.getElementById('start-overlay');
+const startTable = document.getElementById('start-table');
+const startBtn = document.getElementById('start-btn');
 const startResetBtn = document.getElementById('start-reset-btn');
-const scoresPanel = document.getElementById('scores-panel');
-const bestComboEl = document.getElementById('best-combo');
-const maxLinesEl = document.getElementById('max-lines');
-const nameForm = document.getElementById('name-form');
-const nameInput = document.getElementById('name-input');
-const saveScoreBtn = document.getElementById('save-score-btn');
-const overlayScores = document.getElementById('overlay-scores');
-const resetScoresBtn = document.getElementById('reset-scores-btn');
+const skinSelect = document.getElementById('skin-select');
+
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+
+// Combo = consecutive locks that clear at least one line
+let combo, runBestCombo;
+
+// Start screen is shown before the first game; game keys are ignored until it is dismissed
+let onStartScreen = false;
+
+// Run result awaiting a player name (only when the score makes the top 5)
+let runEntry, pending, runSaved, savedIndex;
+
+// Local high scores (localStorage)
+const HS_KEY = 'tetris-highscores';
+const HS_MAX = 5;
+
+function loadRecords() {
+  try {
+    const r = JSON.parse(localStorage.getItem(HS_KEY));
+    if (r && Array.isArray(r.top)) {
+      return {
+        top: r.top.slice(0, HS_MAX),
+        bestCombo: Number(r.bestCombo) || 0,
+        maxLines: Number(r.maxLines) || 0,
+      };
+    }
+  } catch (_) { /* corrupt data: fall through to empty records */ }
+  return { top: [], bestCombo: 0, maxLines: 0 };
+}
+
+function saveRecords(records) {
+  localStorage.setItem(HS_KEY, JSON.stringify(records));
+}
+
+// Inserts entry into a score-sorted list; ties go after existing entries.
+// index >= HS_MAX means the entry did not make the top list.
+function insertScore(top, entry) {
+  const list = [...top];
+  let index = list.findIndex(e => entry.score > e.score);
+  if (index === -1) index = list.length;
+  list.splice(index, 0, entry);
+  return { list: list.slice(0, HS_MAX), index };
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderTable(container, list, highlight, records) {
+  const rows = list.length
+    ? list.map((e, i) => `<tr class="${i === highlight ? 'hs-new' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.score.toLocaleString()}</td><td>${e.lines}</td><td>${e.combo}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="hs-empty">No records yet</td></tr>';
+  container.innerHTML =
+    `<table class="hs-table"><thead><tr><th>#</th><th>Name</th><th>Score</th><th>Lines</th><th>Combo</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<p class="hs-footer">Best combo: ${records.bestCombo} · Max lines: ${records.maxLines}</p>`;
+}
+
+function renderStartTable() {
+  const records = loadRecords();
+  renderTable(startTable, records.top, -1, records);
+}
+
+function renderOverlayTable() {
+  const records = loadRecords();
+  if (pending) {
+    // Preview the pending run in the table, highlighted, updating as the name is typed
+    const r = insertScore(records.top, { ...runEntry, name: playerName.value.trim() || 'PLAYER' });
+    renderTable(overlayTable, r.list, r.index, records);
+  } else {
+    renderTable(overlayTable, records.top, savedIndex, records);
+  }
+}
+
+// Decides whether the finished run enters the top list and shows/hides the name field
+function refreshPending() {
+  const records = loadRecords();
+  pending = !runSaved && runEntry.score > 0 && insertScore(records.top, runEntry).index < HS_MAX;
+  nameForm.classList.toggle('hidden', !pending);
+  if (pending) playerName.focus();
+  renderOverlayTable();
+}
+
+function saveScore() {
+  if (!pending) return;
+  const records = loadRecords();
+  const r = insertScore(records.top, { ...runEntry, name: playerName.value.trim() || 'PLAYER' });
+  records.top = r.list;
+  saveRecords(records);
+  pending = false;
+  runSaved = true;
+  savedIndex = r.index;
+  nameForm.classList.add('hidden');
+  renderOverlayTable();
+}
+
+function resetRecords() {
+  if (!confirm('Reset all records? This cannot be undone.')) return;
+  localStorage.removeItem(HS_KEY);
+  savedIndex = -1;
+  renderStartTable();
+  if (gameOver && !runSaved) refreshPending();
+  else renderOverlayTable();
+}
+
+// Superpower: once per game, 10 s to choose the current piece's shape
+const POWER_MS = 10000;
+const powerStatusEl = document.getElementById('power-status');
+let powerUsed, powerLeft;
+
 const pauseMenu = document.getElementById('pause-menu');
 const pauseMain = document.getElementById('pause-main');
 const pauseControls = document.getElementById('pause-controls');
 const resumeBtn = document.getElementById('resume-btn');
 const pauseRestartBtn = document.getElementById('pause-restart-btn');
 const controlsBtn = document.getElementById('controls-btn');
-const controlsBackBtn = document.getElementById('controls-back-btn');
+const backBtn = document.getElementById('back-btn');
 const startLevelSel = document.getElementById('start-level');
-const skinSelect = document.getElementById('skin-select');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+const MAX_START_LEVEL = 10;
+let startLevel = 1; // level the next game starts from (chosen in pause menu)
 
-// Level chosen in the pause menu; applies to the next game
-let startLevel = 1;
-
-// Ms per row at a given level; floors at 100 ms
-function levelDropInterval(lvl) {
-  return Math.max(100, 1000 - (lvl - 1) * 90);
+function speedForLevel(l) {
+  return Math.max(100, 1000 - (l - 1) * 90);
 }
+
+for (let l = 1; l <= MAX_START_LEVEL; l++) {
+  startLevelSel.add(new Option(String(l), String(l)));
+}
+startLevelSel.value = String(startLevel);
+startLevelSel.addEventListener('change', () => {
+  startLevel = Number(startLevelSel.value);
+});
 
 // Screen shake when a piece locks
 const SHAKE_MS = 200;
@@ -176,11 +272,6 @@ let shakeUntil = 0;
 function triggerShake() {
   shakeUntil = performance.now() + SHAKE_MS;
 }
-
-// Superpower: once per game, 10 s to choose the current piece's shape
-const POWER_MS = 10000;
-const powerStatusEl = document.getElementById('power-status');
-let powerUsed, powerLeft;
 
 function updatePowerHUD() {
   if (powerLeft > 0) {
@@ -272,7 +363,7 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
-// Returns the number of rows cleared by this call
+// Returns the number of lines cleared by this call
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -287,7 +378,7 @@ function clearLines() {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
     level = startLevel + Math.floor(lines / 10);
-    dropInterval = levelDropInterval(level);
+    dropInterval = speedForLevel(level);
     updateHUD();
   }
   return cleared;
@@ -320,9 +411,8 @@ function lockPiece() {
   merge();
   triggerShake();
   const cleared = clearLines();
-  // Combo: consecutive locks that each cleared at least one line
   combo = cleared ? combo + 1 : 0;
-  gameBestCombo = Math.max(gameBestCombo, combo);
+  runBestCombo = Math.max(runBestCombo, combo);
   spawn();
 }
 
@@ -343,26 +433,29 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  activeSkin.drawBlock(context, x, y, colorIndex, size, alpha);
+  context.save(); // resets alpha and shadow state set by the skin
+  context.globalAlpha = alpha ?? 1;
+  skin.drawCell(context, x * size, y * size, size, skin.colors[colorIndex]);
+  context.restore();
 }
 
-// Skin switch: swaps the active skin live, persists it, and redraws
+// Skin selection: applied without reload; next frame redraws with the new skin
 function applySkin(name) {
   if (!SKINS[name]) name = 'retro';
-  activeSkin = SKINS[name];
+  skin = SKINS[name];
   document.documentElement.dataset.skin = name;
   localStorage.setItem('tetris-skin', name);
   skinSelect.value = name;
-  if (gameRunning) { // no board/next piece before the first Play
-    draw();
-    drawNext();
-  }
+  if (next) drawNext();
 }
 
-function paintBoardBg(context, el) {
-  if (!activeSkin.boardBg) return;
-  context.fillStyle = activeSkin.boardBg;
-  context.fillRect(0, 0, el.width, el.height);
+function populateSkinSelect() {
+  for (const [key, def] of Object.entries(SKINS)) {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = def.label;
+    skinSelect.appendChild(opt);
+  }
 }
 
 // Light/dark theme: grid color is read from CSS (--grid)
@@ -377,7 +470,7 @@ function toggleTheme() {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = activeSkin.grid || getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -395,7 +488,6 @@ function drawGrid() {
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  paintBoardBg(ctx, canvas);
 
   // shake offset, decays linearly
   const now = performance.now();
@@ -431,7 +523,6 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  paintBoardBg(nextCtx, nextCanvas);
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -443,37 +534,47 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+
+  const records = loadRecords();
+  records.bestCombo = Math.max(records.bestCombo, runBestCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  saveRecords(records);
+
+  runEntry = { score, lines, combo: runBestCombo };
+  runSaved = false;
+  savedIndex = -1;
+
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Score: ${score.toLocaleString()}`;
-  showGameOverRecords();
+  overlayStats.textContent = `Lines: ${lines} · Best combo: ${runBestCombo}`;
+  overEx.classList.remove('hidden');
   overlay.classList.remove('hidden');
+  refreshPending();
 }
 
-// Pause menu: main panel (Resume / Restart / View controls / Starting level)
-// or the controls panel (key list + Back)
-function showPauseMain() {
+function showPauseMainView() {
   pauseControls.classList.add('hidden');
   pauseMain.classList.remove('hidden');
 }
 
-function showPauseControls() {
-  pauseMain.classList.add('hidden');
-  pauseControls.classList.remove('hidden');
+function closePauseMenu() {
+  pauseMenu.classList.add('hidden');
+  showPauseMainView();
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
-    pauseMenu.classList.add('hidden');
-    showPauseMain();
-    // Drop button focus so Space/Enter do not re-trigger a menu button
-    if (document.activeElement) document.activeElement.blur();
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
+    overlay.classList.add('hidden');
+    showPauseMainView();
     pauseMenu.classList.remove('hidden');
+    resumeBtn.focus();
   }
 }
 
@@ -502,35 +603,59 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = startLevel;
+  level = 1;
   paused = false;
   gameOver = false;
-  dropInterval = levelDropInterval(level);
+  level = startLevel;
+  dropInterval = speedForLevel(level);
   dropAccum = 0;
   powerUsed = false;
   powerLeft = 0;
   combo = 0;
-  gameBestCombo = 0;
-  gameRunning = true;
-  pendingScore = null;
-  startScreen.classList.add('hidden');
-  nameForm.classList.add('hidden');
+  runBestCombo = 0;
+  pending = false;
+  runSaved = false;
+  savedIndex = -1;
+  onStartScreen = false;
   updatePowerHUD();
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
-  pauseMenu.classList.add('hidden');
-  showPauseMain();
+  overEx.classList.add('hidden');
+  nameForm.classList.add('hidden');
+  playerName.value = '';
+  startOverlay.classList.add('hidden');
+  closePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
+// First load: show the start screen with the high scores; the game waits for Start
+function boot() {
+  init();
+  cancelAnimationFrame(animId);
+  paused = true;
+  onStartScreen = true;
+  startOverlay.classList.remove('hidden');
+  renderStartTable();
+}
+
+function startGame() {
+  if (!onStartScreen) return;
+  onStartScreen = false;
+  startOverlay.classList.add('hidden');
+  paused = false;
+  lastTime = performance.now();
+  loop(lastTime);
+}
+
 document.addEventListener('keydown', e => {
-  // Typing in the name field must not trigger game keys
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-  if (!gameRunning) return; // start screen still up
+  if (onStartScreen) {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startGame(); }
+    return;
+  }
   if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -561,143 +686,33 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-// ---- High scores ----
-// localStorage 'tetris-highscores' = { scores: [{name, score}] (top 5, desc), bestCombo, maxLines }
-const HS_KEY = 'tetris-highscores';
-const HS_MAX = 5;
-const HS_NAME_MAX = 12;
-
-let gameRunning = false;   // false until Play is clicked
-let combo = 0;            // current consecutive line-clearing locks
-let gameBestCombo = 0;    // best combo in the current game
-let pendingScore = null;  // score waiting for a name, null if none
-
-function loadRecords() {
-  const empty = { scores: [], bestCombo: 0, maxLines: 0 };
-  try {
-    const data = JSON.parse(localStorage.getItem(HS_KEY));
-    if (!data || typeof data !== 'object') return empty;
-    return {
-      scores: Array.isArray(data.scores)
-        ? data.scores.filter(e => typeof e?.name === 'string' && typeof e?.score === 'number').slice(0, HS_MAX)
-        : [],
-      bestCombo: Number(data.bestCombo) || 0,
-      maxLines: Number(data.maxLines) || 0,
-    };
-  } catch (err) {
-    return empty;
-  }
-}
-
-function saveRecords(data) {
-  localStorage.setItem(HS_KEY, JSON.stringify(data));
-}
-
-// Renders the top-5 table into container; highlightIndex is the row to mark (-1 for none)
-function renderScores(container, highlightIndex = -1) {
-  const { scores } = loadRecords();
-  container.replaceChildren();
-  const table = document.createElement('table');
-  table.className = 'scores-table';
-  const head = table.createTHead().insertRow();
-  ['#', 'Name', 'Score'].forEach(text => {
-    const th = document.createElement('th');
-    th.textContent = text;
-    head.appendChild(th);
-  });
-  const body = table.createTBody();
-  if (scores.length === 0) {
-    const row = body.insertRow();
-    const cell = row.insertCell();
-    cell.colSpan = 3;
-    cell.textContent = 'No records yet';
-    cell.className = 'empty';
-  }
-  scores.forEach((entry, i) => {
-    const row = body.insertRow();
-    if (i === highlightIndex) row.className = 'new';
-    row.insertCell().textContent = i + 1;
-    row.insertCell().textContent = entry.name;
-    row.insertCell().textContent = entry.score.toLocaleString();
-  });
-  container.appendChild(table);
-}
-
-function renderStartScreen() {
-  const data = loadRecords();
-  renderScores(scoresPanel, null);
-  bestComboEl.textContent = data.bestCombo;
-  maxLinesEl.textContent = data.maxLines;
-}
-
-// Called on game over: records best combo and max lines, decides if the score makes top 5
-function showGameOverRecords() {
-  const data = loadRecords();
-  data.bestCombo = Math.max(data.bestCombo, gameBestCombo);
-  data.maxLines = Math.max(data.maxLines, lines);
-  saveRecords(data);
-
-  const qualifies = score > 0 && (data.scores.length < HS_MAX || score > data.scores[data.scores.length - 1].score);
-  pendingScore = qualifies ? score : null;
-  nameForm.classList.toggle('hidden', !qualifies);
-  if (qualifies) {
-    nameInput.value = '';
-    nameInput.focus();
-  }
-  renderScores(overlayScores, null);
-  renderStartScreen();
-}
-
-function saveScore() {
-  if (pendingScore === null) return;
-  const name = nameInput.value.trim() || 'PLAYER';
-  const entry = { name: name.slice(0, HS_NAME_MAX), score: pendingScore };
-  const data = loadRecords();
-  data.scores.push(entry);
-  data.scores.sort((a, b) => b.score - a.score); // stable: earlier entries win ties
-  data.scores = data.scores.slice(0, HS_MAX);
-  saveRecords(data);
-  pendingScore = null;
-  nameForm.classList.add('hidden');
-  renderScores(overlayScores, data.scores.indexOf(entry));
-  renderStartScreen();
-}
-
-function resetRecords() {
-  if (!confirm('Reset all records? This clears the high scores, best combo and max lines.')) return;
-  saveRecords({ scores: [], bestCombo: 0, maxLines: 0 });
-  nameForm.classList.add('hidden');
-  pendingScore = null;
-  renderScores(overlayScores, null);
-  renderStartScreen();
-}
-
-nameInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    saveScore();
-  }
+restartBtn.addEventListener('click', () => {
+  if (pending) saveScore(); // don't lose a qualifying run on restart
+  init();
 });
-saveScoreBtn.addEventListener('click', saveScore);
+pauseRestartBtn.addEventListener('click', () => {
+  if (pending) saveScore();
+  init();
+});
+nameForm.addEventListener('submit', e => { e.preventDefault(); saveScore(); });
+playerName.addEventListener('input', renderOverlayTable);
 resetScoresBtn.addEventListener('click', resetRecords);
 startResetBtn.addEventListener('click', resetRecords);
-
-restartBtn.addEventListener('click', init);
-playBtn.addEventListener('click', init);
-themeBtn.addEventListener('click', toggleTheme);
+startBtn.addEventListener('click', startGame);
 resumeBtn.addEventListener('click', togglePause);
-pauseRestartBtn.addEventListener('click', init);
-controlsBtn.addEventListener('click', showPauseControls);
-controlsBackBtn.addEventListener('click', showPauseMain);
-startLevelSel.addEventListener('change', () => {
-  startLevel = Number(startLevelSel.value);
+controlsBtn.addEventListener('click', () => {
+  pauseMain.classList.add('hidden');
+  pauseControls.classList.remove('hidden');
+  backBtn.focus();
 });
-skinSelect.addEventListener('change', e => {
-  applySkin(e.target.value);
-  e.target.blur(); // keep arrow keys for the game, not the dropdown
+backBtn.addEventListener('click', () => {
+  showPauseMainView();
+  controlsBtn.focus();
 });
+themeBtn.addEventListener('click', toggleTheme);
+skinSelect.addEventListener('change', e => applySkin(e.target.value));
 
+populateSkinSelect();
+applySkin(localStorage.getItem('tetris-skin') || 'retro');
 applyTheme(document.documentElement.dataset.theme);
-activeSkin = SKINS[document.documentElement.dataset.skin] || SKINS.retro;
-skinSelect.value = document.documentElement.dataset.skin;
-renderStartScreen();
+boot();

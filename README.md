@@ -87,7 +87,7 @@ Then open `http://localhost:8000` in your browser.
 | `↓`       | Soft drop (fall faster)           |
 | `Space`   | Hard drop (instant drop)          |
 | `S`       | Superpower (once per game); press again to confirm the shape |
-| `P`       | Pause / resume                    |
+| `P` / `Esc` | Pause menu (resume, restart, controls, starting level) |
 
 ---
 
@@ -102,7 +102,7 @@ Defines the visual structure:
 - A `<canvas id="board">` of **300 × 600** pixels where the board is rendered.
 - A theme toggle button.
 - A side panel with `SCORE`, `LINES`, `LEVEL`, the `SUPER` status, a preview of the next piece, and the controls list.
-- An overlay for the **PAUSED** and **GAME OVER** states.
+- An overlay for the **GAME OVER** state, and a **pause menu** (Resume, Restart, View controls, Starting level).
 
 ### 2. `style.css`
 
