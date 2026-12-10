@@ -8,6 +8,8 @@
   <script>
     // Apply saved theme before painting to avoid flicker
     document.documentElement.dataset.theme = localStorage.getItem('tetris-theme') || 'dark';
+    // Apply saved skin before painting to avoid flicker
+    document.documentElement.dataset.skin = localStorage.getItem('tetris-skin') || 'retro';
   </script>
 </head>
 <body>
@@ -31,6 +33,11 @@
         <div class="panel-section">
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
+        </div>
+
+        <div class="panel-section">
+          <label class="label" for="skin-select">SKIN</label>
+          <select id="skin-select" class="skin-select"></select>
         </div>
 
         <div class="panel-section">

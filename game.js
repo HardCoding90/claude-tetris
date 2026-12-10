@@ -4,16 +4,96 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
-];
+// Skins: each has a color palette (index matches PIECES) and a cell draw function.
+// drawCell receives the cell's top-left pixel position, size and resolved color.
+const SKINS = {
+  retro: {
+    label: 'Retro',
+    colors: [
+      null,
+      '#4dd0e1', // I - cyan
+      '#ffd54f', // O - yellow
+      '#ba68c8', // T - purple
+      '#81c784', // S - green
+      '#e57373', // Z - red
+      '#7986cb', // J - indigo
+      '#ffb74d', // L - orange
+    ],
+    drawCell(ctx, px, py, size, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
+      // highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(px + 1, py + 1, size - 2, 4);
+    },
+  },
+  neon: {
+    label: 'Neon',
+    colors: [
+      null,
+      '#00f0ff', '#ffe600', '#ff00ff', '#39ff14', '#ff2e4d', '#3d5afe', '#ff9100',
+    ],
+    drawCell(ctx, px, py, size, color) {
+      // outlined block with glow
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 3, py + 3, size - 6, size - 6);
+      ctx.shadowBlur = 0;
+    },
+  },
+  pastel: {
+    label: 'Pastel',
+    colors: [
+      null,
+      '#b5ead7', '#fff1a8', '#d7bde2', '#c1f0c1', '#ffb7b2', '#b8c6f5', '#ffd8a8',
+    ],
+    drawCell(ctx, px, py, size, color) {
+      // rounded block simulated with arcTo; light border for soft edge
+      const x = px + 2, y = py + 2, w = size - 4, h = size - 4, r = 6;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    },
+  },
+  pixel: {
+    label: 'Pixel',
+    colors: [
+      null,
+      '#00bcd4', '#ffc107', '#9c27b0', '#4caf50', '#f44336', '#3f51b5', '#ff9800',
+    ],
+    drawCell(ctx, px, py, size, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
+      // 4x4 pixel texture: light top/left edge, dark bottom/right edge, checker dots
+      const p = (size - 2) / 4, x0 = px + 1, y0 = py + 1;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          let a = null;
+          if (r === 0 || c === 0) a = 'rgba(255,255,255,0.35)';
+          else if (r === 3 || c === 3) a = 'rgba(0,0,0,0.3)';
+          else if ((r + c) % 2 === 0) a = 'rgba(255,255,255,0.12)';
+          if (a) {
+            ctx.fillStyle = a;
+            ctx.fillRect(x0 + c * p, y0 + r * p, p, p);
+          }
+        }
+      }
+    },
+  },
+};
+
+let skin = SKINS.retro;
 
 const PIECES = [
   null,
@@ -40,6 +120,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
+const skinSelect = document.getElementById('skin-select');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -213,14 +294,29 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save(); // resets alpha and shadow state set by the skin
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  skin.drawCell(context, x * size, y * size, size, skin.colors[colorIndex]);
+  context.restore();
+}
+
+// Skin selection: applied without reload; next frame redraws with the new skin
+function applySkin(name) {
+  if (!SKINS[name]) name = 'retro';
+  skin = SKINS[name];
+  document.documentElement.dataset.skin = name;
+  localStorage.setItem('tetris-skin', name);
+  skinSelect.value = name;
+  if (next) drawNext();
+}
+
+function populateSkinSelect() {
+  for (const [key, def] of Object.entries(SKINS)) {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = def.label;
+    skinSelect.appendChild(opt);
+  }
 }
 
 // Light/dark theme: grid color is read from CSS (--grid)
@@ -393,6 +489,9 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 themeBtn.addEventListener('click', toggleTheme);
+skinSelect.addEventListener('change', e => applySkin(e.target.value));
 
+populateSkinSelect();
+applySkin(localStorage.getItem('tetris-skin') || 'retro');
 applyTheme(document.documentElement.dataset.theme);
 init();

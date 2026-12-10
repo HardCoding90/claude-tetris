@@ -19,7 +19,7 @@ Vanilla JS Tetris, three files, no globals beyond `game.js`'s top-level `const`/
 
 ### Game state and grid
 
-- Board is `ROWS × COLS` (20 × 10) matrix of `0` (empty) or a color index `1–7`. Color index also selects the piece type, `COLORS[i]` and `PIECES[i]` share the same index.
+- Board is `ROWS × COLS` (20 × 10) matrix of `0` (empty) or a color index `1–7`. Color index also selects the piece type, `SKINS[name].colors[i]` and `PIECES[i]` share the same index. Each skin (`retro`, `neon`, `pastel`, `pixel`) supplies its palette and `drawCell`; the active one is `skin`, switched by `applySkin()` and persisted in `localStorage` (`tetris-skin`).
 - Pieces are square matrices of the same index values. The active piece is `{ type, shape, x, y }`, held in the global `current`; `next` is the preview piece.
 - `board` and `COLS/ROWS/BLOCK` size the canvas. Changing any of them requires updating the canvas `width`/`height` in `index.html` too.
 
