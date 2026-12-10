@@ -240,6 +240,30 @@ const POWER_MS = 10000;
 const powerStatusEl = document.getElementById('power-status');
 let powerUsed, powerLeft;
 
+const pauseMenu = document.getElementById('pause-menu');
+const pauseMain = document.getElementById('pause-main');
+const pauseControls = document.getElementById('pause-controls');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const backBtn = document.getElementById('back-btn');
+const startLevelSel = document.getElementById('start-level');
+
+const MAX_START_LEVEL = 10;
+let startLevel = 1; // level the next game starts from (chosen in pause menu)
+
+function speedForLevel(l) {
+  return Math.max(100, 1000 - (l - 1) * 90);
+}
+
+for (let l = 1; l <= MAX_START_LEVEL; l++) {
+  startLevelSel.add(new Option(String(l), String(l)));
+}
+startLevelSel.value = String(startLevel);
+startLevelSel.addEventListener('change', () => {
+  startLevel = Number(startLevelSel.value);
+});
+
 // Screen shake when a piece locks
 const SHAKE_MS = 200;
 const SHAKE_PX = 4;
@@ -353,8 +377,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = speedForLevel(level);
     updateHUD();
   }
   return cleared;
@@ -528,18 +552,29 @@ function endGame() {
   refreshPending();
 }
 
+function showPauseMainView() {
+  pauseControls.classList.add('hidden');
+  pauseMain.classList.remove('hidden');
+}
+
+function closePauseMenu() {
+  pauseMenu.classList.add('hidden');
+  showPauseMainView();
+}
+
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSED';
-    overlayScore.textContent = '';
-    overEx.classList.add('hidden');
-    overlay.classList.remove('hidden');
+    overlay.classList.add('hidden');
+    showPauseMainView();
+    pauseMenu.classList.remove('hidden');
+    resumeBtn.focus();
   }
 }
 
@@ -571,7 +606,8 @@ function init() {
   level = 1;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  level = startLevel;
+  dropInterval = speedForLevel(level);
   dropAccum = 0;
   powerUsed = false;
   powerLeft = 0;
@@ -591,6 +627,7 @@ function init() {
   nameForm.classList.add('hidden');
   playerName.value = '';
   startOverlay.classList.add('hidden');
+  closePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -619,7 +656,7 @@ document.addEventListener('keydown', e => {
     if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startGame(); }
     return;
   }
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'KeyS':
@@ -653,11 +690,25 @@ restartBtn.addEventListener('click', () => {
   if (pending) saveScore(); // don't lose a qualifying run on restart
   init();
 });
+pauseRestartBtn.addEventListener('click', () => {
+  if (pending) saveScore();
+  init();
+});
 nameForm.addEventListener('submit', e => { e.preventDefault(); saveScore(); });
 playerName.addEventListener('input', renderOverlayTable);
 resetScoresBtn.addEventListener('click', resetRecords);
 startResetBtn.addEventListener('click', resetRecords);
 startBtn.addEventListener('click', startGame);
+resumeBtn.addEventListener('click', togglePause);
+controlsBtn.addEventListener('click', () => {
+  pauseMain.classList.add('hidden');
+  pauseControls.classList.remove('hidden');
+  backBtn.focus();
+});
+backBtn.addEventListener('click', () => {
+  showPauseMainView();
+  controlsBtn.focus();
+});
 themeBtn.addEventListener('click', toggleTheme);
 skinSelect.addEventListener('change', e => applySkin(e.target.value));
 

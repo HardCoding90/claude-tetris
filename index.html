@@ -58,7 +58,7 @@
             <li><kbd>↓</kbd> soft drop</li>
             <li><kbd>Space</kbd> hard drop</li>
             <li><kbd>S</kbd> superpower</li>
-            <li><kbd>P</kbd> pause</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
           </ul>
         </div>
       </aside>
@@ -87,6 +87,35 @@
           <button id="reset-scores-btn" class="menu-btn secondary" type="button">Reset records</button>
         </div>
         <button id="restart-btn">Restart</button>
+      </div>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden">
+      <div class="overlay-box">
+        <p class="overlay-heading">PAUSED</p>
+        <div id="pause-main" class="pause-view">
+          <button id="resume-btn" class="menu-btn" type="button">Resume</button>
+          <button id="pause-restart-btn" class="menu-btn" type="button">Restart</button>
+          <button id="controls-btn" class="menu-btn secondary" type="button">View controls</button>
+          <label class="menu-row">
+            Starting level
+            <select id="start-level"></select>
+          </label>
+          <p class="hint">Applies to the next game.</p>
+        </div>
+        <div id="pause-controls" class="pause-view hidden">
+          <div class="controls">
+            <ul>
+              <li><kbd>←</kbd><kbd>→</kbd> move</li>
+              <li><kbd>↑</kbd> / <kbd>X</kbd> rotate</li>
+              <li><kbd>↓</kbd> soft drop</li>
+              <li><kbd>Space</kbd> hard drop</li>
+              <li><kbd>S</kbd> superpower</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> pause menu</li>
+            </ul>
+          </div>
+          <button id="back-btn" class="menu-btn secondary" type="button">Back</button>
+        </div>
       </div>
     </div>
   </div>
