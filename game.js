@@ -47,9 +47,78 @@ const pauseRestartBtn = document.getElementById('pause-restart-btn');
 const controlsBtn = document.getElementById('controls-btn');
 const backBtn = document.getElementById('back-btn');
 const startLevelSel = document.getElementById('start-level');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('player-name');
+const saveBtn = document.getElementById('save-btn');
+const recordsBox = document.getElementById('records');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let startLevel = 1; // chosen in pause menu; applied by init()
+let started = false;
+let combo, comboBest, pendingEntry, highlightIdx, gameSummary;
+
+// Records: top 5 scores + best combo + most lines, kept in localStorage
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
+const NAME_MAX = 12;
+
+function loadRecords() {
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    if (data && Array.isArray(data.scores)) return data;
+  } catch (e) { /* corrupt data: start fresh */ }
+  return { scores: [], bestCombo: 0, bestLines: 0 };
+}
+
+let records = loadRecords();
+
+function saveRecords() {
+  localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+}
+
+function qualifies(s) {
+  return s > 0 && (records.scores.length < MAX_RECORDS || s > records.scores[MAX_RECORDS - 1].score);
+}
+
+// Inserts the finished game into the top list (ties go below older scores)
+function commitEntry() {
+  if (!pendingEntry) return;
+  pendingEntry = false;
+  const name = nameInput.value.trim().slice(0, NAME_MAX) || 'PLAYER';
+  let pos = records.scores.findIndex(e => score > e.score);
+  if (pos === -1) pos = records.scores.length;
+  records.scores.splice(pos, 0, { name, score });
+  records.scores.length = Math.min(records.scores.length, MAX_RECORDS);
+  highlightIdx = pos;
+  saveRecords();
+  showOverlay('gameover');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function renderRecords() {
+  const rows = records.scores.map((e, i) =>
+    `<tr class="${i === highlightIdx ? 'is-new' : ''}"><td>${i + 1}</td><td>${escapeHtml(e.name)}</td><td>${e.score.toLocaleString()}</td></tr>`
+  ).join('') || '<tr><td colspan="3" class="empty">No scores yet</td></tr>';
+  recordsBox.innerHTML = `
+    <table class="records-table">
+      <thead><tr><th>#</th><th>NAME</th><th>SCORE</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="records-best">Best combo: ${records.bestCombo} · Most lines: ${records.bestLines}</p>`;
+}
+
+function resetRecords() {
+  if (!confirm('Reset all records? This cannot be undone.')) return;
+  records = { scores: [], bestCombo: 0, bestLines: 0 };
+  saveRecords();
+  pendingEntry = false;
+  highlightIdx = -1;
+  showOverlay(started ? 'gameover' : 'start');
+}
 
 // Screen shake when a piece locks
 const SHAKE_MS = 200;
@@ -172,6 +241,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -200,7 +270,9 @@ function softDrop() {
 function lockPiece() {
   merge();
   triggerShake();
-  clearLines();
+  // combo = consecutive locks that cleared at least one line
+  combo = clearLines() ? combo + 1 : 0;
+  if (combo > comboBest) comboBest = combo;
   spawn();
 }
 
@@ -304,21 +376,41 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
-// Shows one overlay view: 'pause' | 'controls' | 'gameover', or null to hide
+// Shows one overlay view: 'start' | 'pause' | 'controls' | 'gameover' | 'entry', or null to hide
 function showOverlay(view) {
+  const isOver = view === 'gameover' || view === 'entry';
   overlay.classList.toggle('hidden', view === null);
   pauseMenu.classList.toggle('hidden', view !== 'pause');
   controlsView.classList.toggle('hidden', view !== 'controls');
-  restartBtn.classList.toggle('hidden', view !== 'gameover');
-  overlayTitle.textContent = { pause: 'PAUSED', controls: 'CONTROLS', gameover: 'GAME OVER' }[view] ?? '';
-  overlayScore.textContent = view === 'gameover' ? `Score: ${score.toLocaleString()}` : '';
+  nameForm.classList.toggle('hidden', view !== 'entry');
+  recordsBox.classList.toggle('hidden', !(view === 'start' || isOver));
+  resetRecordsBtn.classList.toggle('hidden', !(view === 'start' || isOver));
+  restartBtn.classList.toggle('hidden', !(view === 'start' || isOver));
+  restartBtn.textContent = view === 'start' ? 'Start' : 'Restart';
+  overlayTitle.textContent = {
+    start: 'TETRIS', pause: 'PAUSED', controls: 'CONTROLS', gameover: 'GAME OVER', entry: 'NEW HIGH SCORE!',
+  }[view] ?? '';
+  overlayScore.textContent = isOver ? gameSummary : '';
+  if (view === 'start' || isOver) renderRecords();
   if (view === 'pause') resumeBtn.focus();
+  if (view === 'entry') nameInput.focus();
 }
 
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
-  showOverlay('gameover');
+  records.bestCombo = Math.max(records.bestCombo, comboBest);
+  records.bestLines = Math.max(records.bestLines, lines);
+  gameSummary = `Score: ${score.toLocaleString()} · Lines: ${lines} · Best combo: ${comboBest}`;
+  highlightIdx = -1;
+  pendingEntry = qualifies(score);
+  if (pendingEntry) {
+    nameInput.value = '';
+    showOverlay('entry');
+  } else {
+    saveRecords();
+    showOverlay('gameover');
+  }
 }
 
 function togglePause() {
@@ -356,10 +448,15 @@ function loop(ts) {
 }
 
 function init() {
+  started = true;
   board = createBoard();
   score = 0;
   lines = 0;
   level = startLevel;
+  combo = 0;
+  comboBest = 0;
+  pendingEntry = false;
+  highlightIdx = -1;
   paused = false;
   gameOver = false;
   dropInterval = Math.max(100, 1000 - (level - 1) * 90);
@@ -377,6 +474,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return; // typing a name: keys are text
   // P / Esc open, close and navigate the pause menu; ignore key auto-repeat
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (e.repeat) return;
@@ -391,8 +489,7 @@ document.addEventListener('keydown', e => {
       if (e.code === 'Space') document.activeElement?.blur();
     }
     return;
-  }
-  switch (e.code) {
+  }  switch (e.code) {
     case 'KeyS':
       if (powerLeft > 0) endPower(); // S with superpower active: confirm shape and continue
       else activatePower();
@@ -420,15 +517,20 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => { commitEntry(); init(); });
 pauseRestartBtn.addEventListener('click', init);
 resumeBtn.addEventListener('click', togglePause);
 controlsBtn.addEventListener('click', () => showOverlay('controls'));
 backBtn.addEventListener('click', () => showOverlay('pause'));
+resetRecordsBtn.addEventListener('click', resetRecords);
+saveBtn.addEventListener('click', commitEntry);
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') commitEntry(); });
 themeBtn.addEventListener('click', toggleTheme);
 
 for (let l = 1; l <= 10; l++) startLevelSel.add(new Option(`Level ${l}`, l));
 startLevelSel.addEventListener('change', () => { startLevel = Number(startLevelSel.value); });
 
 applyTheme(document.documentElement.dataset.theme);
-init();
+// Start screen: game stays idle (gameOver blocks keys) until Start
+gameOver = true;
+showOverlay('start');
